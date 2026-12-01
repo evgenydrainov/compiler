@@ -1,3 +1,8 @@
+PLAY_AREA_X :: 32;
+PLAY_AREA_Y :: 16;
+PLAY_AREA_WIDTH :: 384;
+PLAY_AREA_HEIGHT :: 448;
+
 Entity :: struct
 {
 	x: f32;
@@ -44,13 +49,13 @@ world_init :: proc(world: *World)
 	player := &world.player;
 	boss := &world.boss;
 
-	player.x = GAME_WIDTH/2;
-	player.y = GAME_HEIGHT/4*3;
+	player.x = PLAY_AREA_WIDTH/2;
+	player.y = PLAY_AREA_HEIGHT/4*3;
 	player.width = 32;
 	player.height = 32;
 
-	boss.x = GAME_WIDTH/2;
-	boss.y = GAME_HEIGHT/4;
+	boss.x = PLAY_AREA_WIDTH/2;
+	boss.y = PLAY_AREA_HEIGHT/4;
 	boss.width = 32;
 	boss.height = 32;
 
@@ -113,15 +118,59 @@ physics_update :: proc(entity: *Entity, delta: f32)
 
 	entity.vel_x += entity.acc_x*delta;
 	entity.vel_y += entity.acc_y*delta;
+	
+	entity.x = clamp_f32(entity.x, 0, PLAY_AREA_WIDTH);
+	entity.y = clamp_f32(entity.y, 0, PLAY_AREA_HEIGHT);
 }
 
-world_draw :: proc(world: *World)
+draw_play_area :: proc(world: *World)
 {
 	player := &world.player;
 	boss := &world.boss;
 
+	{
+		camera: Camera2D;
+		SetupScreenCamera(&camera, GAME_WIDTH, GAME_HEIGHT, PLAY_AREA_X, PLAY_AREA_Y);
+		BeginMode2D(camera);
+	}
+
+	BeginScissorModeScaled(PLAY_AREA_X, PLAY_AREA_Y, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, GAME_WIDTH, GAME_HEIGHT);
+	
+	// draw play area background
+	DrawRectangle(0, 0, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, Color(0,0,0,255));
+	
 	entity_draw(player, 0xffffffff);
 	entity_draw(boss, 0xffffffff);
+
+	EndScissorMode();
+	EndMode2D();
+}
+
+draw_gui :: proc(world: *World)
+{
+	{
+		camera: Camera2D;
+		SetupScreenCamera(&camera, GAME_WIDTH, GAME_HEIGHT, 0, 0);
+		BeginMode2D(camera);
+	}
+	
+	// draw game background
+	{
+		DrawRectangle(0, 0, GAME_WIDTH, PLAY_AREA_Y, Color(40,40,40,255));
+		DrawRectangle(0, PLAY_AREA_Y+PLAY_AREA_HEIGHT, GAME_WIDTH, PLAY_AREA_Y, Color(40,40,40,255));
+
+		DrawRectangle(0, 0, PLAY_AREA_X, GAME_HEIGHT, Color(40,40,40,255));
+		DrawRectangle(PLAY_AREA_X+PLAY_AREA_WIDTH, 0, GAME_WIDTH-(PLAY_AREA_X+PLAY_AREA_WIDTH), GAME_HEIGHT, Color(40,40,40,255));
+	}
+
+	EndMode2D();
+}
+
+world_draw :: proc(world: *World)
+{
+	draw_play_area(world);
+
+	draw_gui(world);
 }
 
 entity_draw :: proc(entity: *Entity, color: u32)

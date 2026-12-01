@@ -1,0 +1,87 @@
+//
+// raylib extensions
+//
+
+LoadImageFontFromMemory :: proc(fileType: *u8, fileData: *u8, dataSize: int) -> Font
+{
+	image := LoadImageFromMemory(fileType, fileData, cast(i32)dataSize);
+	font := LoadFontFromImage(image, Color(255,0,255,255), 32);
+	UnloadImage(image);
+	return font;
+}
+
+IsWindowBorderlessFullscreen :: proc() -> bool
+{
+    return (IsWindowState(.BORDERLESS_WINDOWED_MODE)
+            && IsWindowState(.WINDOW_UNDECORATED));
+}
+
+ScaleGameToScreen :: proc(out_rect: *Rectangle, out_scale: *f32,
+                          game_width: f32, game_height: f32)
+{
+    screen_width  := cast(f32)GetScreenWidth();
+    screen_height := cast(f32)GetScreenHeight();
+    
+    xscale := screen_width  / game_width;
+    yscale := screen_height / game_height;
+
+    *out_scale = fminf(xscale, yscale);
+    
+    out_rect.width  = game_width  * *out_scale;
+    out_rect.height = game_height * *out_scale;
+
+    out_rect.x = (screen_width  - out_rect.width)  * 0.5;
+    out_rect.y = (screen_height - out_rect.height) * 0.5;
+}
+
+SetupScreenCamera :: proc(camera: *Camera2D,
+                          game_width: f32, game_height: f32,
+                          offset_x: f32, offset_y: f32)
+{
+    rect: Rectangle;
+    scale: f32;
+    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+
+    camera.offset.x = rect.x + offset_x*scale;
+    camera.offset.y = rect.y + offset_y*scale;
+    camera.zoom = scale;
+}
+
+GetMouseXScaled :: proc(game_width: f32, game_height: f32) -> f32
+{
+    rect: Rectangle;
+    scale: f32;
+    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+    
+    return (cast(f32)GetMouseX() - rect.x)/scale;
+}
+
+GetMouseYScaled :: proc(game_width: f32, game_height: f32) -> f32
+{
+    rect: Rectangle;
+    scale: f32;
+    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+
+    return (cast(f32)GetMouseY() - rect.y)/scale;
+}
+
+HackToFixAltTabInFullscreen :: proc()
+{
+    if IsWindowBorderlessFullscreen() && !IsWindowFocused()
+    {
+        MinimizeWindow();
+    }
+}
+
+BeginScissorModeScaled :: proc(x: f32, y: f32, width: f32, height: f32,
+                               game_width: f32, game_height: f32)
+{
+    rect: Rectangle;
+    scale: f32;
+    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+
+    BeginScissorMode(cast(i32)(rect.x + x*scale),
+                     cast(i32)(rect.y + y*scale),
+                     cast(i32)(width*scale),
+                     cast(i32)(height*scale));
+}

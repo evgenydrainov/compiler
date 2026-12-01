@@ -37,11 +37,7 @@ game_update :: proc(game: *Game, delta: f32)
 		ToggleBorderlessWindowed();
 	}
 
-	// hack to fix alt-tab in fullscreen
-	if IsWindowBorderlessFullscreen() && !IsWindowFocused()
-	{
-		MinimizeWindow();
-	}
+	HackToFixAltTabInFullscreen();	
 }
 
 game_draw :: proc(game: *Game)

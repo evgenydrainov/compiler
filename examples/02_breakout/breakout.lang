@@ -1,4 +1,5 @@
 #import "raylib/raylib.lang"
+#import "raylib/raylib_ex.lang"
 
 #include "title.lang"
 #include "leaderboard.lang"
@@ -11,31 +12,7 @@
 
 WINDOW_SCALE :: 2;
 
-mouse_x: f32;
-mouse_y: f32;
-
 dos_font_png :: #embed "dos_font.png";
-
-setup_screen_camera :: proc(camera: *Camera2D)
-{
-	screen_width  := cast(f32)GetScreenWidth();
-	screen_height := cast(f32)GetScreenHeight();
-
-	xscale := screen_width  / GAME_WIDTH;
-	yscale := screen_height / GAME_HEIGHT;
-
-	scale := fminf(xscale, yscale);
-
-	scaled_width  := GAME_WIDTH  * scale;
-	scaled_height := GAME_HEIGHT * scale;
-
-	camera.offset.x = (screen_width  - scaled_width)  * 0.5;
-	camera.offset.y = (screen_height - scaled_height) * 0.5;
-	camera.zoom = scale;
-	
-	mouse_x = (cast(f32)GetMouseX() - camera.offset.x)/scale;
-	mouse_y = (cast(f32)GetMouseY() - camera.offset.y)/scale;
-}
 
 main :: proc() -> int
 {
@@ -59,7 +36,7 @@ main :: proc() -> int
 		ClearBackground(GetColor(0x000000ff));
 
 		camera: Camera2D;
-		setup_screen_camera(&camera);
+		SetupScreenCamera(&camera, GAME_WIDTH, GAME_HEIGHT, 0, 0);
 
 		BeginMode2D(camera);
 		game_draw(&game);

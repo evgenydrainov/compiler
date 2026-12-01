@@ -33,7 +33,7 @@ struct string
 		return data[index];
 	}
 
-	NO_STEP_INTO bool operator==(const string &other) const
+	NO_STEP_INTO bool operator==(string other) const
 	{
 		if (count != other.count)
 		{
@@ -51,7 +51,7 @@ struct string
 		return true;
 	}
 
-	NO_STEP_INTO bool operator!=(const string &other) const
+	NO_STEP_INTO bool operator!=(string other) const
 	{
 		return !(*this == other);
 	}

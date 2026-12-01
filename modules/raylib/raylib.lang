@@ -257,11 +257,13 @@ GetScreenWidth           :: proc() -> i32                             #foreign; 
 GetScreenHeight          :: proc() -> i32                             #foreign; // Get current screen height
 
 // Drawing-related functions
-ClearBackground :: proc(color: Color)      #foreign; // Set background color (framebuffer clear color)
-BeginDrawing    :: proc()                  #foreign; // Setup canvas (framebuffer) to start drawing
-EndDrawing      :: proc()                  #foreign; // End canvas drawing and swap buffers (double buffering)
-BeginMode2D     :: proc(camera: Camera2D)  #foreign; // Begin 2D mode with custom camera (2D)
-EndMode2D       :: proc()                  #foreign; // Ends 2D mode with custom camera
+ClearBackground  :: proc(color: Color)                            #foreign; // Set background color (framebuffer clear color)
+BeginDrawing     :: proc()                                        #foreign; // Setup canvas (framebuffer) to start drawing
+EndDrawing       :: proc()                                        #foreign; // End canvas drawing and swap buffers (double buffering)
+BeginMode2D      :: proc(camera: Camera2D)                        #foreign; // Begin 2D mode with custom camera (2D)
+EndMode2D        :: proc()                                        #foreign; // Ends 2D mode with custom camera
+BeginScissorMode :: proc(x: i32, y: i32, width: i32, height: i32) #foreign; // Begin scissor mode (define screen area for following drawing)
+EndScissorMode   :: proc()                                        #foreign; // End scissor mode
 
 // Timing-related functions
 SetTargetFPS :: proc(fps: i32) #foreign; // Set target FPS (maximum)
@@ -377,18 +379,4 @@ Color :: proc(r: u8, g: u8, b: u8, a: u8) -> Color
     result.b = b;
     result.a = a;
     return result;
-}
-
-LoadImageFontFromMemory :: proc(fileType: *u8, fileData: *u8, dataSize: int) -> Font
-{
-	image := LoadImageFromMemory(fileType, fileData, cast(i32)dataSize);
-	font := LoadFontFromImage(image, Color(255,0,255,255), 32);
-	UnloadImage(image);
-	return font;
-}
-
-IsWindowBorderlessFullscreen :: proc() -> bool
-{
-    return (IsWindowState(.BORDERLESS_WINDOWED_MODE)
-            && IsWindowState(.WINDOW_UNDECORATED));
 }
