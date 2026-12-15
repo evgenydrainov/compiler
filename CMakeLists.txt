@@ -36,6 +36,7 @@ add_executable(
     src/constant_evaluation.h
     src/constants_table.h
     src/function_table.h
+    src/instantiate_macro.cpp
     src/instantiate_macro.h
     src/lexer.cpp
     src/lexer.h

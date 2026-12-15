@@ -177,9 +177,15 @@ struct EnumInfo
 	Type underlyingType;
 };
 
+struct ParamInfo
+{
+	Type type;
+	Node *defaultValue;
+};
+
 struct ProcInfo
 {
-	slice<Type> params;
+	slice<ParamInfo> params;
 	Type returnType;
 	bool isVariadic;
 	bool isForeign;
@@ -224,7 +230,7 @@ AreEqual(ProcInfo *a, ProcInfo *b)
 
 	for (usize i = 0; i < a->params.count; i++)
 	{
-		if (!AreEqual(&a->params[i], &b->params[i]))
+		if (!AreEqual(&a->params[i].type, &b->params[i].type))
 		{
 			return false;
 		}
@@ -589,7 +595,7 @@ WriteType(Type type, string_builder *builder)
 			bool needComma = false;
 			int index = 0;
 
-			for (const Type &it : type.procInfo->params)
+			for (auto &it : type.procInfo->params)
 			{
 				if (needComma)
 				{
@@ -601,7 +607,7 @@ WriteType(Type type, string_builder *builder)
 				builder_write(builder, ':');
 				builder_write(builder, ' ');
 
-				WriteType(it, builder);
+				WriteType(it.type, builder);
 
 				needComma = true;
 			}

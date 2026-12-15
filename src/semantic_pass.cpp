@@ -186,7 +186,7 @@ ResolveType(Type *type,
 		{
 			for (auto &it : type->procInfo->params)
 			{
-				ResolveType(&it, context, nodeForError);
+				ResolveType(&it.type, context, nodeForError);
 			}
 
 			ResolveType(&type->procInfo->returnType, context, nodeForError);
@@ -610,9 +610,8 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 
 				CallNode *newNode = MakeNode<CallNode>(node->location, context->arena);
 				newNode->callee = MakeVarNode(node->location, funcName, context->arena);
-				newNode->arguments = push_slice<Node *>(context->arena, 2);
-				newNode->arguments[0] = node->lhs;
-				newNode->arguments[1] = node->rhs;
+				array_add(&newNode->arguments, node->lhs);
+				array_add(&newNode->arguments, node->rhs);
 
 				ProxyNode *proxyNode = ReinterpretNode<ProxyNode>(node);
 				proxyNode->proxy = newNode;
@@ -720,6 +719,10 @@ AnalyzeExpression(Node *baseNode,
 				  SemanticContext *context,
 				  Type expectedType)
 {
+	// assert that every node is analyzed only once
+	// maybe allow to analyze again and make it a noop?
+	Assert(baseNode->inferredType.kind == TypeKind_Unknown);
+
 	switch (baseNode->kind)
 	{
 		default:
@@ -1061,6 +1064,20 @@ AnalyzeExpression(Node *baseNode,
 				node->calleeSlotOffset = ReserveSpace(context->symTable, node->callee->inferredType);
 			}
 
+			for (usize paramIndex = 0;
+				 paramIndex < node->signature->params.count;
+				 paramIndex++)
+			{
+				if (paramIndex == node->arguments.count)
+				{
+					if (node->signature->params[paramIndex].defaultValue)
+					{
+						Node *argument = CopyAST(node->signature->params[paramIndex].defaultValue, context->arena);
+						array_add(&node->arguments, argument);
+					}
+				}
+			}
+
 			bool good = ((node->signature->isVariadic)
 						 ? (node->arguments.count >= node->signature->params.count)
 						 : (node->arguments.count == node->signature->params.count));
@@ -1081,7 +1098,7 @@ AnalyzeExpression(Node *baseNode,
 				 i++)
 			{
 				// TODO: the nodeForError argument is wrong here
-				ResolveType(&node->signature->params[i], context, node);
+				ResolveType(&node->signature->params[i].type, context, node);
 			}
 
 			for (usize i = 0;
@@ -1089,10 +1106,17 @@ AnalyzeExpression(Node *baseNode,
 				 i++)
 			{
 				Type _expectedType = ((i < node->signature->params.count)
-									  ? node->signature->params[i]
+									  ? node->signature->params[i].type
 									  : Type{});
 
-				AnalyzeExpression(node->arguments[i], context, _expectedType);
+				if (node->arguments[i]->inferredType.kind != TypeKind_Unknown)
+				{
+					// this argument came from default args and it's already analyzed
+				}
+				else
+				{
+					AnalyzeExpression(node->arguments[i], context, _expectedType);
+				}
 			}
 
 			for (usize i = 0;
@@ -1101,23 +1125,23 @@ AnalyzeExpression(Node *baseNode,
 			{
 				Node *expr = node->arguments[i];
 
-				if (CanImplicitlyCast(&node->signature->params[i], expr, context))
+				if (CanImplicitlyCast(&node->signature->params[i].type, expr, context))
 				{
-					if (!IsRegisterSized(node->signature->params[i]))
+					if (!IsRegisterSized(node->signature->params[i].type))
 					{
-						expr->paramCopyOffset = ReserveSpace(context->symTable, node->signature->params[i]);
+						expr->paramCopyOffset = ReserveSpace(context->symTable, node->signature->params[i].type);
 					}
 				}
 				else
 				{
 					if (!IsPoisoned(expr->inferredType)
-						&& !IsPoisoned(node->signature->params[i]))
+						&& !IsPoisoned(node->signature->params[i].type))
 					{
 						Error(context, expr,
 							  "cannot pass '%s' as argument %d: expected '%s'",
 							  TypeToString(expr->inferredType),
 							  (int)(i + 1),
-							  TypeToString(node->signature->params[i]));
+							  TypeToString(node->signature->params[i].type));
 					}
 				}
 			}
@@ -2014,10 +2038,21 @@ AnalyzeTopLevelStatement(Node *baseNode,
 				Assert(stackOffset == 8);
 			}
 
-			for (ParamNode *param : node->params)
+			for (auto *param : node->params)
 			{
 				ResolveType(&param->type, context, param);
+			}
 
+			for (auto *param : node->params)
+			{
+				if (param->defaultValue)
+				{
+					AnalyzeExpression(param->defaultValue, context, param->type);
+				}
+			}
+
+			for (auto *param : node->params)
+			{
 				if (!LookupSymbol(context->symTable, param->name, 0))
 				{
 					Symbol *symbol = DeclareSymbol(context->symTable, param->name, param->type);
@@ -2149,11 +2184,12 @@ EarlyAnalyze2(Node *baseNode,
 				function->info->isVariadic = node->isVariadic;
 				function->info->isForeign = node->isForeign;
 				function->info->isCoroutine = node->isCoroutine;
-				function->info->params = push_slice<Type>(arena, node->params.count);
+				function->info->params = push_slice<ParamInfo>(arena, node->params.count);
 
 				for (usize i = 0; i < node->params.count; i++)
 				{
-					function->info->params[i] = node->params[i]->type;
+					function->info->params[i].type = node->params[i]->type;
+					function->info->params[i].defaultValue = node->params[i]->defaultValue;
 				}
 			}
 			else

@@ -66,3 +66,9 @@ array_pop(small_array<T, N> *array)
 
 	return result;
 }
+
+template <typename T>
+template <usize N>
+slice<T>::slice(const small_array<T, N> &array)
+	: data((T *)array.data), count(array.count)
+{}

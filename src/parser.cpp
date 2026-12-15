@@ -1,6 +1,7 @@
 #include "parser.h"
 #include "compiler.h"
 #include "profiler.h"
+#include "instantiate_macro.h"
 
 internal int
 LeftBindingPower(TokenKind type)
@@ -210,7 +211,7 @@ ParseType(Parser *parser,
 	{
 		AdvanceToken(parser, lexer); // eat the 'proc'
 
-		small_array<Type, 32> params = {};
+		small_array<ParamInfo, 32> params = {};
 
 		ExpectToken(parser, lexer, TokenKind_OpenParen);
 
@@ -226,7 +227,9 @@ ParseType(Parser *parser,
 
 			ExpectToken(parser, lexer, TokenKind_Colon);
 
-			Type param = ParseType(parser, lexer, arena);
+			ParamInfo param = {};
+			param.type = ParseType(parser, lexer, arena);
+
 			array_add(&params, param);
 		}
 
@@ -433,41 +436,31 @@ ParseType(Parser *parser,
 }
 
 internal void
-ParseCallArguments(Parser *parser,
-				   Lexer *lexer,
-				   CallNode *node,
-				   Arena *arena)
+ParseCallArguments(Parser *parser, Lexer *lexer,
+				   CallNode *node, Arena *arena)
 {
-	small_array<Node *, 32> arguments = {};
-
 	AdvanceToken(parser, lexer); // eat the '('
 
 	while (!parser->hadError
 		   && parser->current.kind != TokenKind_CloseParen)
 	{
-		if (arguments.count != 0)
+		if (node->arguments.count != 0)
 		{
 			ExpectToken(parser, lexer, TokenKind_Comma);
 		}
 
 		Node *argument = ParseExpression(parser, lexer, 0, arena);
-		array_add(&arguments, argument);
+		array_add(&node->arguments, argument);
 	}
-
-	node->arguments = copy_into_slice(arguments, arena);
 
 	ExpectToken(parser, lexer, TokenKind_CloseParen);
 }
 
 internal Node *
-ParseAtom(Parser *parser,
-		  Lexer *lexer,
-		  Arena *arena);
+ParseAtom(Parser *parser, Lexer *lexer, Arena *arena);
 
 internal Node *
-ParseAtom_Inner(Parser *parser,
-				Lexer *lexer,
-				Arena *arena)
+ParseAtom_Inner(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	if (parser->current.kind == TokenKind_Int64Literal)
 	{
@@ -1405,9 +1398,10 @@ ParseStatement(Parser *parser, Lexer *lexer, Arena *arena)
 
 				AdvanceToken(parser, lexer);
 
-				Node *rhs = ParseExpression(parser, lexer, 0, arena);
+				Node *binLhs = CopyAST(expr, arena);
+				Node *binRhs = ParseExpression(parser, lexer, 0, arena);
 
-				node->rhs = MakeBinaryNode(it.op, parser->current.location, expr, rhs, arena);
+				node->rhs = MakeBinaryNode(it.op, parser->current.location, binLhs, binRhs, arena);
 
 				ExpectToken(parser, lexer, TokenKind_Semicolon);
 
@@ -1423,10 +1417,8 @@ ParseStatement(Parser *parser, Lexer *lexer, Arena *arena)
 }
 
 internal Node *
-ParseFunctionDefinition(Parser *parser,
-						Lexer *lexer,
-						Arena *arena,
-						string functionName)
+ParseFunctionDefinition(Parser *parser, Lexer *lexer,
+						Arena *arena, string functionName)
 {
 	// function definition
 
@@ -1440,6 +1432,8 @@ ParseFunctionDefinition(Parser *parser,
 	ExpectToken(parser, lexer, TokenKind_Proc);
 
 	ExpectToken(parser, lexer, TokenKind_OpenParen);
+
+	bool parsingDefaultArgs = false;
 
 	while (!parser->hadError
 		   && parser->current.kind != TokenKind_CloseParen)
@@ -1457,6 +1451,22 @@ ParseFunctionDefinition(Parser *parser,
 		ExpectToken(parser, lexer, TokenKind_Colon);
 
 		param->type = ParseType(parser, lexer, arena);
+
+		if (parser->current.kind == TokenKind_Equal)
+		{
+			parsingDefaultArgs = true;
+
+			ExpectToken(parser, lexer, TokenKind_Equal);
+
+			param->defaultValue = ParseExpression(parser, lexer, 0, arena);
+		}
+		else
+		{
+			if (parsingDefaultArgs)
+			{
+				ErrorAtCurrent(parser, "missing default argument");
+			}
+		}
 
 		array_add(&params, param);
 	}

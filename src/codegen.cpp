@@ -1022,7 +1022,7 @@ GenerateExpression(Node *baseNode,
 						int index = i - 1;
 						if (index < node->signature->params.count)
 						{
-							return &node->signature->params[index];
+							return &node->signature->params[index].type;
 						}
 						else
 						{
@@ -1036,7 +1036,7 @@ GenerateExpression(Node *baseNode,
 					int index = i;
 					if (index < node->signature->params.count)
 					{
-						return &node->signature->params[index];
+						return &node->signature->params[index].type;
 					}
 					else
 					{

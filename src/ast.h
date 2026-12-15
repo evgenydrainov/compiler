@@ -241,6 +241,7 @@ struct ParamNode : public Node
 	string name;
 	int stackOffset;
 	Type type;
+	Node *defaultValue;
 };
 
 struct ProcDeclNode : public Node
@@ -271,7 +272,7 @@ struct CallNode : public Node
 
 	Node *callee;
 
-	slice<Node *> arguments;
+	small_array<Node *, 32> arguments;
 
 	ProcInfo *signature;
 	
@@ -594,8 +595,7 @@ SizeOfNode(NodeKind kind)
 
 template <typename T>
 inline T *
-MakeNode(SourceLocation location,
-		 Arena *arena)
+MakeNode(SourceLocation location, Arena *arena)
 {
 	T *node = push_struct<T>(arena);
 	node->kind = T::KIND;
@@ -605,11 +605,8 @@ MakeNode(SourceLocation location,
 }
 
 inline BinaryNode *
-MakeBinaryNode(BinaryOp op,
-			   SourceLocation location,
-			   Node *lhs,
-			   Node *rhs,
-			   Arena *arena)
+MakeBinaryNode(BinaryOp op, SourceLocation location,
+			   Node *lhs, Node *rhs, Arena *arena)
 {
 	BinaryNode *node = MakeNode<BinaryNode>(location, arena);
 	node->op = op;
@@ -620,9 +617,7 @@ MakeBinaryNode(BinaryOp op,
 }
 
 inline Int64LiteralNode *
-MakeInt64Literal(SourceLocation location,
-				 i64 value,
-				 Arena *arena)
+MakeInt64Literal(SourceLocation location, i64 value, Arena *arena)
 {
 	Int64LiteralNode *node = MakeNode<Int64LiteralNode>(location, arena);
 	node->value = value;
@@ -631,9 +626,7 @@ MakeInt64Literal(SourceLocation location,
 }
 
 inline VarNode *
-MakeVarNode(SourceLocation location,
-			string varName,
-			Arena *arena)
+MakeVarNode(SourceLocation location, string varName, Arena *arena)
 {
 	VarNode *node = MakeNode<VarNode>(location, arena);
 	node->name = varName;
@@ -641,10 +634,8 @@ MakeVarNode(SourceLocation location,
 }
 
 inline VarDeclNode *
-MakeVarDeclNodeInfer(SourceLocation location,
-					 string varName,
-					 Node *expr,
-					 Arena *arena)
+MakeVarDeclNodeInfer(SourceLocation location, string varName,
+					 Node *expr, Arena *arena)
 {
 	VarDeclNode *node = MakeNode<VarDeclNode>(location, arena);
 	node->name = varName;
@@ -654,10 +645,7 @@ MakeVarDeclNodeInfer(SourceLocation location,
 }
 
 inline AssignNode *
-MakeAssignNode(SourceLocation location,
-			   Node *lhs,
-			   Node *rhs,
-			   Arena *arena)
+MakeAssignNode(SourceLocation location, Node *lhs, Node *rhs, Arena *arena)
 {
 	AssignNode *node = MakeNode<AssignNode>(location, arena);
 	node->lhs = lhs;
