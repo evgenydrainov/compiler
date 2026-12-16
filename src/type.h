@@ -79,61 +79,61 @@ struct Type
 	} TYPE_STRUCT_UNION_NAME;
 
 #if TYPE_USE_DECLSPEC_PROPERTY
-	Type *get_pointee()
+	NO_STEP_INTO Type *get_pointee()
 	{
 		Assert(kind == TypeKind_Pointer);
 		return data.pointee;
 	}
 
-	void set_pointee(Type *pointee)
+	NO_STEP_INTO void set_pointee(Type *pointee)
 	{
 		Assert(kind == TypeKind_Pointer);
 		data.pointee = pointee;
 	}
 
-	StructInfo *get_structInfo()
+	NO_STEP_INTO StructInfo *get_structInfo()
 	{
 		Assert(kind == TypeKind_Struct);
 		return data.structInfo;
 	}
 
-	void set_structInfo(StructInfo *structInfo)
+	NO_STEP_INTO void set_structInfo(StructInfo *structInfo)
 	{
 		Assert(kind == TypeKind_Struct);
 		data.structInfo = structInfo;
 	}
 
-	EnumInfo *get_enumInfo()
+	NO_STEP_INTO EnumInfo *get_enumInfo()
 	{
 		Assert(kind == TypeKind_Enum);
 		return data.enumInfo;
 	}
 
-	void set_enumInfo(EnumInfo *enumInfo)
+	NO_STEP_INTO void set_enumInfo(EnumInfo *enumInfo)
 	{
 		Assert(kind == TypeKind_Enum);
 		data.enumInfo = enumInfo;
 	}
 
-	ProcInfo *get_procInfo()
+	NO_STEP_INTO ProcInfo *get_procInfo()
 	{
 		Assert(kind == TypeKind_Proc);
 		return data.procInfo;
 	}
 
-	void set_procInfo(ProcInfo *procInfo)
+	NO_STEP_INTO void set_procInfo(ProcInfo *procInfo)
 	{
 		Assert(kind == TypeKind_Proc);
 		data.procInfo = procInfo;
 	}
 
-	ArrayTypeInfo &get_array()
+	NO_STEP_INTO ArrayTypeInfo &get_array()
 	{
 		Assert(kind == TypeKind_Array || kind == TypeKind_Slice || kind == TypeKind_DynamicArray);
 		return data.array;
 	}
 
-	void set_array(ArrayTypeInfo array)
+	NO_STEP_INTO void set_array(ArrayTypeInfo array)
 	{
 		Assert(kind == TypeKind_Array || kind == TypeKind_Slice || kind == TypeKind_DynamicArray);
 		data.array = array;
@@ -613,6 +613,12 @@ WriteType(Type type, string_builder *builder)
 			}
 
 			builder_write(builder, ")");
+
+			if (type.procInfo->returnType.kind != TypeKind_Void)
+			{
+				builder_write(builder, " -> ");
+				WriteType(type.procInfo->returnType, builder);
+			}
 
 			if (type.procInfo->isForeign)
 			{

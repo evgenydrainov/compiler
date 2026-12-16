@@ -38,18 +38,13 @@ struct SemanticContext
 	CompileOptions *options;
 };
 
-void SemanticPass(Node *_program,
-				  SemanticContext *context,
-				  Arena *arena);
+void SemanticPass(Node *_program, SemanticContext *context, Arena *arena);
 
-void AnalyzeExpression(Node *baseNode,
-					   SemanticContext *context,
-					   Type expectedType = {});
+void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType = {});
 
 template <typename... Args>
 inline void
-Error(SemanticContext *context, Node *node,
-	  string format, Args... args)
+Error(SemanticContext *context, Node *node, string format, Args... args)
 {
 	if (!context->suppressErrors)
 	{
@@ -62,8 +57,7 @@ Error(SemanticContext *context, Node *node,
 
 template <typename... Args>
 inline void
-Note(SemanticContext *context, Node *node,
-	 string format, Args... args)
+Note(SemanticContext *context, Node *node, string format, Args... args)
 {
 	if (!context->suppressErrors)
 	{

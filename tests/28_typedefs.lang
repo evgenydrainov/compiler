@@ -9,9 +9,9 @@ Point :: struct {
 Position :: #type Point;
 PositionPtr :: #type *Position;
 Segment :: #type [2]Position;
-Transform :: #type proc(d: int) -> int;
+Transform :: #type proc(d: Distance) -> Scalar;
 
-double_distance :: proc(d: int) -> int {
+double_distance :: proc(d: Distance) -> Scalar {
 	return d * 2;
 }
 

@@ -100,9 +100,7 @@ IsLValue(Node *_node)
 }
 
 internal void
-ResolveType(Type *type,
-			SemanticContext *context,
-			Node *nodeForError)
+ResolveType(Type *type, SemanticContext *context, Node *nodeForError)
 {
 	//
 	// NOTE: "unresolved" type means "forward-declared" type
@@ -120,18 +118,19 @@ ResolveType(Type *type,
 
 			Type *foundType = LookupType(context->typeTable, type->name);
 
-			if (!foundType)
+			if (foundType)
+			{
+				//
+				// NOTE: foundType->structInfo can be still be null. If it is,
+				// then it's a forward-declared type.
+				//
+				*type = *foundType;
+			}
+			else
 			{
 				Error(context, nodeForError, "undeclared type '%s'", type->name);
 				type->kind = TypeKind_Unknown;
-				break;
 			}
-
-			//
-			// NOTE: foundType->structInfo can be null
-			//
-
-			*type = *foundType;
 		} break;
 
 		case TypeKind_Enum:
@@ -715,9 +714,7 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 }
 
 void
-AnalyzeExpression(Node *baseNode,
-				  SemanticContext *context,
-				  Type expectedType)
+AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 {
 	// assert that every node is analyzed only once
 	// maybe allow to analyze again and make it a noop?
@@ -1530,8 +1527,7 @@ AnalyzeExpression(Node *baseNode,
 }
 
 internal void
-AnalyzeStatement(Node *baseNode,
-				 SemanticContext *context)
+AnalyzeStatement(Node *baseNode, SemanticContext *context)
 {
 	switch (baseNode->kind)
 	{
@@ -2005,8 +2001,7 @@ AlwaysReturns(Node *_node, SemanticContext *context)
 }
 
 internal void
-AnalyzeTopLevelStatement(Node *baseNode,
-						 SemanticContext *context)
+AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 {
 	switch (baseNode->kind)
 	{
@@ -2016,10 +2011,15 @@ AnalyzeTopLevelStatement(Node *baseNode,
 		{
 			ProcDeclNode *node = As<ProcDeclNode>(baseNode);
 
+			ResolveType(&node->returnType, context, node);
+
+			for (auto *param : node->params)
+			{
+				ResolveType(&param->type, context, param);
+			}
+
 			// clear the symbol table for every function
 			ClearTable(context->symTable);
-
-			ResolveType(&node->returnType, context, node);
 
 			Scope scope = EnterScope(context->symTable);
 
@@ -2036,11 +2036,6 @@ AnalyzeTopLevelStatement(Node *baseNode,
 
 				// TODO: [rbp - 8] is hardcoded everywhere else
 				Assert(stackOffset == 8);
-			}
-
-			for (auto *param : node->params)
-			{
-				ResolveType(&param->type, context, param);
 			}
 
 			for (auto *param : node->params)
@@ -2105,16 +2100,14 @@ AnalyzeTopLevelStatement(Node *baseNode,
 
 			for (Node *it : node->statements)
 			{
-				AnalyzeTopLevelStatement(it, context);
+				AnalyzeFunctionBodyPass(it, context);
 			}
 		} break;
 	}
 }
 
 internal void
-EarlyAnalyze1(Node *baseNode,
-			  SemanticContext *context,
-			  Arena *arena)
+ForwardDeclarePass(Node *baseNode, SemanticContext *context, Arena *arena)
 {
 	//
 	// do forward-declarations for all types
@@ -2159,9 +2152,7 @@ EarlyAnalyze1(Node *baseNode,
 }
 
 internal void
-EarlyAnalyze2(Node *baseNode,
-			  SemanticContext *context,
-			  Arena *arena)
+DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 {
 	switch (baseNode->kind)
 	{
@@ -2173,6 +2164,13 @@ EarlyAnalyze2(Node *baseNode,
 		case NodeKind_ProcDecl:
 		{
 			ProcDeclNode *node = As<ProcDeclNode>(baseNode);
+
+			ResolveType(&node->returnType, context, node);
+
+			for (auto *param : node->params)
+			{
+				ResolveType(&param->type, context, node);
+			}
 
 			if (!LookupFunction(context->funcTable, node->name))
 			{
@@ -2450,7 +2448,7 @@ EarlyAnalyze2(Node *baseNode,
 			varDecl.type.array.length = (int)node->fileData.count;
 			varDecl.type.array.elementType = &u8Type;
 
-			EarlyAnalyze2(&varDecl, context, arena);
+			DefinitionPass(&varDecl, context, arena);
 		} break;
 
 		case NodeKind_StaticIf:
@@ -2468,7 +2466,7 @@ EarlyAnalyze2(Node *baseNode,
 
 				for (Node *it : newNode->statements)
 				{
-					EarlyAnalyze1(it, context, arena);
+					ForwardDeclarePass(it, context, arena);
 				}
 
 				if (context->hadError)
@@ -2478,7 +2476,7 @@ EarlyAnalyze2(Node *baseNode,
 
 				for (Node *it : newNode->statements)
 				{
-					EarlyAnalyze2(it, context, arena);
+					DefinitionPass(it, context, arena);
 				}
 			};
 
@@ -2519,18 +2517,16 @@ EarlyAnalyze2(Node *baseNode,
 }
 
 void
-SemanticPass(Node *_program,
-			 SemanticContext *context,
-			 Arena *arena)
+SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 {
 	PROFILE_FUNCTION();
 
-	FunctionTable funcTable = {};
-	SymbolTable symTable = {};
-	SymbolTable globalTable = {};
-	TypeTable typeTable = {};
-	ConstantsTable constTable = {};
-	MacroTable macroTable = {};
+	FunctionTable  funcTable   = {};
+	SymbolTable    symTable    = {};
+	SymbolTable    globalTable = {};
+	TypeTable      typeTable   = {};
+	ConstantsTable constTable  = {};
+	MacroTable     macroTable  = {};
 
 	context->funcTable   = &funcTable;
 	context->symTable    = &symTable;
@@ -2543,7 +2539,7 @@ SemanticPass(Node *_program,
 
 	for (Node *it : program->statements)
 	{
-		EarlyAnalyze1(it, context, arena);
+		ForwardDeclarePass(it, context, arena);
 	}
 
 	if (context->hadError)
@@ -2553,7 +2549,7 @@ SemanticPass(Node *_program,
 
 	for (Node *it : program->statements)
 	{
-		EarlyAnalyze2(it, context, arena);
+		DefinitionPass(it, context, arena);
 	}
 
 	if (context->hadError)
@@ -2563,6 +2559,6 @@ SemanticPass(Node *_program,
 
 	for (Node *it : program->statements)
 	{
-		AnalyzeTopLevelStatement(it, context);
+		AnalyzeFunctionBodyPass(it, context);
 	}
 }
