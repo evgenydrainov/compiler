@@ -139,6 +139,7 @@ RunTests()
 	TestReturnCode("26_macro", 0);
 	TestReturnCode("27_function_pointers", 0);
 	TestReturnCode("28_typedefs", 0);
+	TestReturnCode("29_default_arguments", 0);
 
 	ChDir("..");
 }
@@ -167,6 +168,8 @@ RunFailureTests()
 	TestCompileError("17_array_add_on_slice");
 	TestCompileError("18_dynamic_array_not_a_slice");
 	TestCompileError("19_dynamic_array_unknown_field");
+	TestCompileError("20_required_after_default");
+	TestCompileError("21_missing_required_argument");
 
 	ChDir("..\\..");
 }

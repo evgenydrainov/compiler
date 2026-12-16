@@ -1,0 +1,100 @@
+digits :: proc(a: int, b: int = 2, c: int = 1 + 2) -> int {
+	return 100 * a + 10 * b + c;
+}
+
+calls: int;
+
+next_value :: proc() -> int {
+	calls += 1;
+	return calls;
+}
+
+value :: proc(n: int = next_value()) -> int {
+	return n;
+}
+
+default_number: int;
+
+number :: proc(n: int = default_number) -> int {
+	return n;
+}
+
+DEFAULT_LIMIT :: 64;
+
+limit :: proc(n: int = DEFAULT_LIMIT) -> int {
+	return n;
+}
+
+Color :: enum {
+	Red;
+	Green;
+	Blue;
+};
+
+color :: proc(c: Color = Color.Green) -> Color {
+	return c;
+}
+
+implicit_color :: proc(c: Color = .Green) -> Color {
+	return c;
+}
+
+main :: proc() -> int {
+	// Only omitted trailing arguments take their defaults.
+	if digits(1) != 123 return 1;
+	if digits(4, 5) != 453 return 2;
+	if digits(6, 7, 0) != 670 return 3;
+
+	// Evaluate the default once per omission and skip it for explicit values.
+	calls = 0;
+	if value() != 1 return 4;
+	if value(42) != 42 return 5;
+	if calls != 1 return 6;
+	if value() != 2 return 7;
+	if calls != 2 return 8;
+
+	// Inferred function pointers retain trailing defaults.
+	f := digits;
+	if f(7) != 723 return 9;
+	if f(7, 8) != 783 return 10;
+	if f(7, 8, 9) != 789 return 11;
+
+	// Indirect calls evaluate the default only when the argument is omitted.
+	g := value;
+	calls = 0;
+	if g() != 1 return 12;
+	if g(42) != 42 return 13;
+	if calls != 1 return 14;
+	if g() != 2 return 15;
+
+	// An explicit argument overrides the global constant.
+	if limit() != 64 return 20;
+	if limit(5) != 5 return 21;
+
+	// Each omitted argument reads the current global value.
+	default_number = 7;
+	if number() != 7 return 16;
+	default_number = 23;
+	if number() != 23 return 17;
+	if number(0) != 0 return 18;
+	if number() != 23 return 19;
+
+	// Default to a nonzero enum member and allow an explicit override.
+	if color() != Color.Green return 22;
+	if color(Color.Blue) != Color.Blue return 23;
+	if implicit_color() != Color.Green return 24;
+	if implicit_color(Color.Blue) != Color.Blue return 25;
+
+	// Defaults keep their declaration scope. Explicit arguments use the caller's scope.
+	default_number = 37;
+	{
+		default_number := 91;
+		DEFAULT_LIMIT := 12;
+		if number(default_number) != 91 return 26;
+		if number() != 37 return 27;
+		if limit() != 64 return 29;
+		if limit(DEFAULT_LIMIT) != 12 return 28;
+	}
+
+	return 0;
+}

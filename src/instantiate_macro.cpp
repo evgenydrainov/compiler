@@ -82,8 +82,10 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 
 			VarDeclNode *result = CopyBaseFields<VarDeclNode>(node, arena);
 			result->name = node->name;
+			result->stackOffset = node->stackOffset;
 			result->expr = InstantiateMacro(node->expr, context);
 			result->type = node->type;
+			result->isUninitialized = node->isUninitialized;
 
 			return result;
 		} break;
@@ -120,6 +122,8 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 
 			VarNode *result = CopyBaseFields<VarNode>(node, arena);
 			result->name = node->name;
+			result->stackOffset = node->stackOffset;
+			result->isGlobal = node->isGlobal;
 
 			return result;
 		} break;
@@ -198,6 +202,11 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 
 			CallNode *result = CopyBaseFields<CallNode>(node, arena);
 			result->callee = InstantiateMacro(node->callee, context);
+			result->signature = node->signature;
+			result->returnSlotOffset = node->returnSlotOffset;
+			result->calleeSlotOffset = node->calleeSlotOffset;
+			result->linkName = node->linkName;
+
 			for (usize i = 0; i < node->arguments.count; i++)
 			{
 				Node *argument = InstantiateMacro(node->arguments[i], context);
@@ -254,6 +263,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			FieldAccessNode *result = CopyBaseFields<FieldAccessNode>(node, arena);
 			result->expr = InstantiateMacro(node->expr, context);
 			result->fieldName = node->fieldName;
+			result->fieldOffset = node->fieldOffset;
 
 			return result;
 		} break;
@@ -318,6 +328,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			YieldNode *node = As<YieldNode>(baseNode);
 
 			YieldNode *result = CopyBaseFields<YieldNode>(node, arena);
+			result->yieldIndex = node->yieldIndex;
 
 			return result;
 		} break;
@@ -370,6 +381,8 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			CaseNode *result = CopyBaseFields<CaseNode>(node, arena);
 			result->label = InstantiateMacro(node->label, context);
 			result->body = InstantiateMacro(node->body, context);
+			result->labelValue = node->labelValue;
+			result->isFallthrough = node->isFallthrough;
 
 			return result;
 		} break;
@@ -384,8 +397,8 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 
 			for (CaseNode *it : node->cases)
 			{
-				list_append(&result->cases,
-							As<CaseNode>(InstantiateMacro(it, context)));
+				Node *instantiated = InstantiateMacro(it, context);
+				list_append(&result->cases, As<CaseNode>(instantiated));
 			}
 
 			return result;
@@ -430,6 +443,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 
 			ForeachNode *result = CopyBaseFields<ForeachNode>(node, arena);
 			result->iteratorName = node->iteratorName;
+			result->indexName = node->indexName;
 			result->what = InstantiateMacro(node->what, context);
 			result->body = InstantiateMacro(node->body, context);
 			result->iterateByPointer = node->iterateByPointer;
@@ -502,7 +516,6 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 		{
 			// these nodes shouldn't be able to appear in a macro instantiation
 			Assert(false);
-			return nullptr;
 		} break;
 	}
 
