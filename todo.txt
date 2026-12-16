@@ -44,3 +44,5 @@ main :: proc() -> int
 	if values[2] != 12 { return 3; }
 	return 0;
 }
+
+forbid defer in switch cases that have #fallthrough
