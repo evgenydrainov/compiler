@@ -29,3 +29,18 @@ cast bool to integers
 remove unused keywords
 
 __FILE__ __LINE__
+
+foreach by pointer on static array doesn't work because the array is copied:
+
+main :: proc() -> int
+{
+	values: [3]int;
+	for index, *value in values
+	{
+		*value = index + 10;
+	}
+	if values[0] != 10 { return 1; }
+	if values[1] != 11 { return 2; }
+	if values[2] != 12 { return 3; }
+	return 0;
+}
