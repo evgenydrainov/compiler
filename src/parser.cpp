@@ -1433,7 +1433,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 
 	ExpectToken(parser, lexer, TokenKind_OpenParen);
 
-	bool parsingDefaultArgs = false;
+	bool haveDefaultArgs = false;
 
 	while (!parser->hadError
 		   && parser->current.kind != TokenKind_CloseParen)
@@ -1450,11 +1450,16 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 
 		ExpectToken(parser, lexer, TokenKind_Colon);
 
-		param->type = ParseType(parser, lexer, arena);
+		param->type.kind = TypeKind_InferMe;
+
+		if (parser->current.kind != TokenKind_Equal)
+		{
+			param->type = ParseType(parser, lexer, arena);
+		}
 
 		if (parser->current.kind == TokenKind_Equal)
 		{
-			parsingDefaultArgs = true;
+			haveDefaultArgs = true;
 
 			ExpectToken(parser, lexer, TokenKind_Equal);
 
@@ -1462,7 +1467,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 		}
 		else
 		{
-			if (parsingDefaultArgs)
+			if (haveDefaultArgs)
 			{
 				ErrorAtCurrent(parser, "missing default argument");
 			}

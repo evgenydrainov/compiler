@@ -2041,6 +2041,22 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 				if (param->defaultValue)
 				{
 					AnalyzeExpression(param->defaultValue, context, param->type);
+
+#if 0
+					// uncomment this when "cannot use type inference for default function arguments" is fixed
+
+					if (param->type.kind == TypeKind_InferMe)
+					{
+						if (param->defaultValue->inferredType.kind != TypeKind_Unknown)
+						{
+							param->type = param->defaultValue->inferredType;
+						}
+						else
+						{
+							// unable to infer the type
+						}
+					}
+#endif
 				}
 			}
 
@@ -2186,6 +2202,12 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				{
 					function->info->params[i].type = node->params[i]->type;
 					function->info->params[i].defaultValue = node->params[i]->defaultValue;
+
+					if (function->info->params[i].type.kind == TypeKind_InferMe)
+					{
+						// TODO: fix this
+						Error(context, node, "cannot use type inference for default function arguments");
+					}
 				}
 			}
 			else
