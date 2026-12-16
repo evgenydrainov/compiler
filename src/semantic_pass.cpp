@@ -2257,15 +2257,24 @@ EarlyAnalyze2(Node *baseNode,
 					{
 						for (const auto *importField : field->type.structInfo->fields)
 						{
-							// TODO: check for name collisions
+							if (!FindField(type->structInfo, importField->name))
+							{
+								auto *fieldInfo = push_struct<StructField>(arena);
+								fieldInfo->name = importField->name;
+								fieldInfo->type = importField->type;
+								fieldInfo->offset = offset + importField->offset;
 
-							auto *fieldInfo = push_struct<StructField>(arena);
-							fieldInfo->name = importField->name;
-							fieldInfo->type = importField->type;
-							fieldInfo->offset = offset + importField->offset;
-
-							list_append(&type->structInfo->fields, fieldInfo);
+								list_append(&type->structInfo->fields, fieldInfo);
+							}
+							else
+							{
+								Error(context, field, "struct already has field '%s'", importField->name);
+							}
 						}
+					}
+					else
+					{
+						Error(context, field, "cannot 'using' this field: it is not a struct");
 					}
 				}
 
