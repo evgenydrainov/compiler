@@ -48,6 +48,27 @@ main :: proc() -> i64
 		if p.x != 33 { return 9; }
 	}
 
+	// using exposes the same fields even at a nonzero offset
+	{
+		p: TaggedPoint;
+		p.tag = 7;
+		p.x = 11;
+		p.point.y = 22;
+		if p.point.x != 11 { return 10; }
+		if p.y != 22 { return 11; }
+		if p.tag != 7 { return 12; }
+	}
+
+	// #as lets fill take a *Point3 as a *Point
+	{
+		p: Point3;
+		p.z = 9;
+		fill(&p);
+		if p.x != 25 { return 13; }
+		if p.y != 15 { return 14; }
+		if p.z != 9 { return 15; }
+	}
+
 	return 0;
 }
 
@@ -61,4 +82,16 @@ Point :: struct
 {
 	x: i64;
 	y: i64;
+}
+
+TaggedPoint :: struct
+{
+	tag: i64;
+	using point: Point;
+}
+
+Point3 :: struct
+{
+	#as using point: Point;
+	z: i64;
 }
