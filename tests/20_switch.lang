@@ -1,4 +1,4 @@
-// switch: dispatch, default, no implicit fallthrough,
+// switch: dispatch, default, explicit and implicit fallthrough behavior,
 // enum subjects, scoping, and interaction with loops, defer and return.
 
 seq: int;
@@ -318,6 +318,27 @@ main :: proc() -> int
 	g = guarded(9);
 	if g != 6 { return 33; }
 	if seq != 1 { return 34; }
+
+	// 23. #fallthrough runs the next body, then stops at an unmarked case
+	reset();
+	switch 2
+	{
+		case 1: { record(1); }
+		case 2: { record(2); } #fallthrough;
+		case 3: { record(3); }
+		default: { record(9); }
+	}
+	if seq != 23 { return 35; }
+
+	// 24. consecutive #fallthrough directives can reach default
+	reset();
+	switch 1
+	{
+		case 1: { record(1); } #fallthrough;
+		case 2: { record(2); } #fallthrough;
+		default: { record(3); }
+	}
+	if seq != 123 { return 36; }
 
 	return 0;
 }
