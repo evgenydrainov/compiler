@@ -147,11 +147,15 @@ GetRegisterForTypeSize(Type type)
 }
 
 internal void
-GenerateLValueAddress(Node *baseNode,
-					  CodegenContext *context)
+GenerateLValueAddress(Node *baseNode, CodegenContext *context)
 {
 	switch (baseNode->kind)
 	{
+		default:
+		{
+			Assert(false);
+		} break;
+
 		case NodeKind_Var:
 		{
 			VarNode *node = As<VarNode>(baseNode);
@@ -291,16 +295,17 @@ GenerateLValueAddress(Node *baseNode,
 			}
 		} break;
 
-		default:
+		case NodeKind_Proxy:
 		{
-			Assert(false);
+			ProxyNode *node = As<ProxyNode>(baseNode);
+
+			GenerateLValueAddress(node->proxy, context);
 		} break;
 	}
 }
 
 internal void
-GenerateBinaryExpression(Node *baseNode,
-						 CodegenContext *context)
+GenerateBinaryExpression(Node *baseNode, CodegenContext *context)
 {
 	BinaryNode *node = As<BinaryNode>(baseNode);
 
