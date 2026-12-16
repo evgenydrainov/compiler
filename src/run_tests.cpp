@@ -138,6 +138,7 @@ RunTests()
 	TestReturnCode("25_dynamic_array", 0);
 	TestReturnCode("26_macro", 0);
 	TestReturnCode("27_function_pointers", 0);
+	TestReturnCode("28_typedefs", 0);
 
 	ChDir("..");
 }

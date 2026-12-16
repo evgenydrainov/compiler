@@ -1,0 +1,45 @@
+Scalar :: #type int;
+Distance :: #type Scalar;
+
+Point :: struct {
+	x: Scalar;
+	y: Scalar;
+}
+
+Position :: #type Point;
+PositionPtr :: #type *Position;
+Segment :: #type [2]Position;
+Transform :: #type proc(d: int) -> int;
+
+double_distance :: proc(d: int) -> int {
+	return d * 2;
+}
+
+main :: proc() -> int {
+	// chained aliases are interchangeable with the underlying type
+	n: int = 7;
+	d: Distance = n;
+	f: Transform = double_distance;
+	n = f(d);
+	if n != 14 return 1;
+
+	// a pointer alias can refer to an instance of the original struct
+	p: Point;
+	ptr: PositionPtr = &p;
+	ptr.x = 3;
+	ptr.y = 4;
+	if p.x != 3 return 2;
+	if p.y != 4 return 3;
+
+	// an array alias preserves the element type and layout
+	line: Segment;
+	line[0] = p;
+	line[1] = line[0];
+	line[1].x += 5;
+	if line[0].x != 3 return 4;
+	if line[1].x != 8 return 5;
+	if line[1].y != 4 return 6;
+	if sizeof(line) != 2 * sizeof(p) return 7;
+
+	return 0;
+}
