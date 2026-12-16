@@ -245,7 +245,17 @@ EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
 		{
 			VarNode *node = As<VarNode>(baseNode);
 
-			Constant *constant = LookupConstant(context->constTable, node->name);
+			Constant *constant = nullptr;
+
+			if (node->inferredType.kind == TypeKind_Unknown)
+			{
+				constant = LookupConstant(context->constTable, node->name);
+			}
+			else
+			{
+				// this is a runtime variable that has already been looked-up
+			}
+			
 			if (constant)
 			{
 				result = constant->value;

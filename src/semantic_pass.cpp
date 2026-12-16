@@ -40,12 +40,10 @@ LeaveScope(SymbolTable *symTable, Scope scope)
 }
 
 internal void
-AnalyzeStatement(Node *node,
-				 SemanticContext *context);
+AnalyzeStatement(Node *node, SemanticContext *context);
 
 internal void
-AnalyzeBlock(Node *baseNode,
-			 SemanticContext *context)
+AnalyzeBlock(Node *baseNode, SemanticContext *context)
 {
 	BlockNode *node = As<BlockNode>(baseNode);
 
