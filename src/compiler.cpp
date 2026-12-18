@@ -25,9 +25,9 @@ FindNasm(CompileOptions *options)
 {
 	PROFILE_FUNCTION();
 
-	string nasmPath = string_format(GetTempAllocator(), "%svendor\\nasm\\nasm.exe", options->compilerInstallDir);
+	string nasmPath = FormatString(GetTempAllocator(), "%svendor\\nasm\\nasm.exe", options->compilerInstallDir);
 
-	char *cstr = to_cstring(nasmPath, GetTempAllocator());
+	char *cstr = ToCString(nasmPath, GetTempAllocator());
 
 	if (_access(cstr, 0) == 0)
 	{
@@ -43,9 +43,9 @@ FindLLDLink(CompileOptions *options)
 {
 	PROFILE_FUNCTION();
 
-	string lldPath = string_format(GetTempAllocator(), "%svendor\\LLVM\\lld-link.exe", options->compilerInstallDir);
+	string lldPath = FormatString(GetTempAllocator(), "%svendor\\LLVM\\lld-link.exe", options->compilerInstallDir);
 
-	char *cstr = to_cstring(lldPath, GetTempAllocator());
+	char *cstr = ToCString(lldPath, GetTempAllocator());
 
 	if (_access(cstr, 0) == 0)
 	{
@@ -77,15 +77,15 @@ CompilerRunProcess(CompileOptions *options, slice<string> commandLine)
 {
 	if (options->verboseMode)
 	{
-		file_print(stdout, "[VERBOSE] running command: ");
+		FilePrint(stdout, "[VERBOSE] running command: ");
 		for (string it : commandLine)
 		{
-			file_print(stdout, "%s ", it);
+			FilePrint(stdout, "%s ", it);
 		}
-		file_print(stdout, "\n");
+		FilePrint(stdout, "\n");
 	}
 
-	return run_process(commandLine);
+	return RunProcess(commandLine);
 }
 
 internal void
@@ -122,27 +122,26 @@ PrintArenaUsage(Arena *arena)
 	printf(") (num times reallocated: %u)\n", arena->numTimesReallocated);
 }
 
-CompileResult
-Compile(CompileOptions *options)
+CompileResult Compile(CompileOptions *options)
 {
 	PROFILE_FUNCTION();
 
-	options->compilerInstallDir = get_executable_dir(GetHeapAllocator());
+	options->compilerInstallDir = GetExecutableDir(GetHeapAllocator());
 
 	LexerContext lexerContext = {};
 	lexerContext.compilerInstallDir = options->compilerInstallDir;
-	lexerContext.modulesDir = string_concat(options->compilerInstallDir, "modules/", GetHeapAllocator());
+	lexerContext.modulesDir = Concat(options->compilerInstallDir, "modules/", GetHeapAllocator());
 
 	Lexer lexer = {};
 	lexer.context = &lexerContext;
 
 	{
-		string builtinFilePath = string_concat(options->compilerInstallDir, "modules/builtin/builtin.lang", GetHeapAllocator());
+		string builtinFilePath = Concat(options->compilerInstallDir, "modules/builtin/builtin.lang", GetHeapAllocator());
 
-		string builtinFileSrc = read_entire_file(builtinFilePath, GetHeapAllocator());
+		string builtinFileSrc = LoadFile(builtinFilePath, GetHeapAllocator());
 		if (!builtinFileSrc)
 		{
-			file_print(stderr, "cannot open file '%s' for reading\n", builtinFilePath);
+			FilePrint(stderr, "cannot open file '%s' for reading\n", builtinFilePath);
 			return CompileResult_CannotReadFile;
 		}
 
@@ -153,10 +152,10 @@ Compile(CompileOptions *options)
 	}
 
 	{
-		string sourceCode = read_entire_file(options->inputFilePath, GetHeapAllocator());
+		string sourceCode = LoadFile(options->inputFilePath, GetHeapAllocator());
 		if (!sourceCode)
 		{
-			file_print(stderr, "cannot open file '%s' for reading\n", options->inputFilePath);
+			FilePrint(stderr, "cannot open file '%s' for reading\n", options->inputFilePath);
 			return CompileResult_CannotReadFile;
 		}
 
@@ -210,11 +209,11 @@ Compile(CompileOptions *options)
 	codegenContext.cstringLiterals = semanticContext.cstringLiterals;
 	codegenContext.stringLiterals = semanticContext.stringLiterals;
 
-	string asmFilePath = string_concat(options->outputFilePathNoExt, ".asm", GetHeapAllocator());
-	string objFilePath = string_concat(options->outputFilePathNoExt, ".obj", GetHeapAllocator());
+	string asmFilePath = Concat(options->outputFilePathNoExt, ".asm", GetHeapAllocator());
+	string objFilePath = Concat(options->outputFilePathNoExt, ".obj", GetHeapAllocator());
 
 	{
-		char *asmFilePathCStr = to_cstring(asmFilePath, GetTempAllocator());
+		char *asmFilePathCStr = ToCString(asmFilePath, GetTempAllocator());
 
 		FILE *out;
 		fopen_s(&out, asmFilePathCStr, "wb");
@@ -238,7 +237,7 @@ Compile(CompileOptions *options)
 
 		PROFILE_SCOPE("nasm.exe");
 
-		dynamic_array<string> commandLine = {};
+		DynamicArray<string> commandLine = {};
 		commandLine.allocator = GetTempAllocator();
 
 		Append(&commandLine, nasmPath);
@@ -266,7 +265,7 @@ Compile(CompileOptions *options)
 
 		PROFILE_SCOPE("lld-link.exe");
 
-		dynamic_array<string> commandLine = {};
+		DynamicArray<string> commandLine = {};
 		commandLine.allocator = GetTempAllocator();
 
 		Append(&commandLine, lldExePath);
@@ -303,12 +302,12 @@ Compile(CompileOptions *options)
 
 		PROFILE_SCOPE("link.exe");
 
-		string linkExePath    = string_format(GetTempAllocator(), "\"%s\\link.exe\"", res.vs_exe_path_a);
-		string vsLibpathArg   = string_format(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.vs_library_path_a);
-		string ucrtLibpathArg = string_format(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_ucrt_library_path_a);
-		string umLibpathArg   = string_format(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_um_library_path_a);
+		string linkExePath    = FormatString(GetTempAllocator(), "\"%s\\link.exe\"", res.vs_exe_path_a);
+		string vsLibpathArg   = FormatString(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.vs_library_path_a);
+		string ucrtLibpathArg = FormatString(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_ucrt_library_path_a);
+		string umLibpathArg   = FormatString(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_um_library_path_a);
 
-		dynamic_array<string> commandLine = {};
+		DynamicArray<string> commandLine = {};
 		commandLine.allocator = GetTempAllocator();
 
 		Append(&commandLine, linkExePath);

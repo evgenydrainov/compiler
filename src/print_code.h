@@ -11,5 +11,4 @@ struct PrintContext
 	int suppressNewLines;
 };
 
-void PrintProgram(PrintContext *context,
-				  Node *_program);
+void PrintProgram(PrintContext *context, Node *_program);

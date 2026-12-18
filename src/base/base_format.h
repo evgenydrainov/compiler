@@ -24,111 +24,101 @@ struct FormatContext
 {
 	string format;
 	FormatSpec spec;
-	string_builder *builder;
+	StringBuilder *builder;
 };
 
 inline void
-type_formatter(FormatContext *context, int value)
+Formatter(FormatContext *context, int value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_d);
-	builder_write(context->builder, value);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_d);
+	Write(context->builder, value);
 }
 
 inline void
-type_formatter(FormatContext *context, u32 value)
+Formatter(FormatContext *context, u32 value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_u
-		   || context->spec == FormatSpec_X
-		   || context->spec == FormatSpec_zu);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_u
+		   || context->spec == FormatSpec_X || context->spec == FormatSpec_zu);
 	if (context->spec == FormatSpec_X)
 	{
-		builder_write_hex(context->builder, value);
+		WriteHex(context->builder, value);
 	}
 	else
 	{
-		builder_write(context->builder, value);
+		Write(context->builder, value);
 	}
 }
 
 inline void
-type_formatter(FormatContext *context, i64 value)
+Formatter(FormatContext *context, i64 value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_lld);
-	builder_write(context->builder, value);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_lld);
+	Write(context->builder, value);
 }
 
 inline void
-type_formatter(FormatContext *context, u64 value)
+Formatter(FormatContext *context, u64 value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_llu
-		   || context->spec == FormatSpec_llX
-		   || context->spec == FormatSpec_zu);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_llu
+		   || context->spec == FormatSpec_llX || context->spec == FormatSpec_zu);
 	if (context->spec == FormatSpec_llX)
 	{
-		builder_write_hex(context->builder, value);
+		WriteHex(context->builder, value);
 	}
 	else
 	{
-		builder_write(context->builder, value);
+		Write(context->builder, value);
 	}
 }
 
 inline void
-type_formatter(FormatContext *context, f32 value)
+Formatter(FormatContext *context, f32 value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_f);
-	builder_write(context->builder, value);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_f);
+	Write(context->builder, value);
 }
 
 inline void
-type_formatter(FormatContext *context, f64 value)
+Formatter(FormatContext *context, f64 value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_f);
-	builder_write(context->builder, value);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_f);
+	Write(context->builder, value);
 }
 
 inline void
-type_formatter(FormatContext *context, string value)
+Formatter(FormatContext *context, string value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_s);
-	builder_write(context->builder, value);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_s);
+	Write(context->builder, value);
 }
 
 inline void
-type_formatter(FormatContext *context, bool value)
+Formatter(FormatContext *context, bool value)
 {
 	Assert(context->spec == FormatSpec_v);
-	builder_write(context->builder, value);
+	Write(context->builder, value);
 }
 
 inline void
-type_formatter(FormatContext *context, const char *value)
+Formatter(FormatContext *context, const char *value)
 {
-	Assert(context->spec == FormatSpec_v
-		   || context->spec == FormatSpec_s);
-	builder_write(context->builder, value);
+	Assert(context->spec == FormatSpec_v || context->spec == FormatSpec_s);
+	Write(context->builder, value);
 }
 
 inline bool
-write_until_placeholder(FormatContext *context)
+WriteUntilPlaceholder(FormatContext *context)
 {
 	while (context->format)
 	{
 		if (context->format[0] != '%')
 		{
-			builder_write(context->builder, context->format[0]);
-			string_advance(&context->format);
+			Write(context->builder, context->format[0]);
+			Advance(&context->format);
 			continue;
 		}
 
-		string_advance(&context->format);
+		Advance(&context->format);
 
 		if (!context->format)
 		{
@@ -138,8 +128,8 @@ write_until_placeholder(FormatContext *context)
 
 		if (context->format[0] == '%')
 		{
-			builder_write(context->builder, '%');
-			string_advance(&context->format);
+			Write(context->builder, '%');
+			Advance(&context->format);
 			continue;
 		}
 			
@@ -169,22 +159,22 @@ write_until_placeholder(FormatContext *context)
 		{
 			context->spec = FormatSpec_X;
 		}
-		else if (starts_with(context->format, "zu"))
+		else if (StartsWith(context->format, "zu"))
 		{
 			context->spec = FormatSpec_zu;
 			length = 2;
 		}
-		else if (starts_with(context->format, "lld"))
+		else if (StartsWith(context->format, "lld"))
 		{
 			context->spec = FormatSpec_lld;
 			length = 3;
 		}
-		else if (starts_with(context->format, "llu"))
+		else if (StartsWith(context->format, "llu"))
 		{
 			context->spec = FormatSpec_llu;
 			length = 3;
 		}
-		else if (starts_with(context->format, "llX"))
+		else if (StartsWith(context->format, "llX"))
 		{
 			context->spec = FormatSpec_llX;
 			length = 3;
@@ -194,7 +184,7 @@ write_until_placeholder(FormatContext *context)
 			Assert(false, "invalid print format specifier");
 		}
 
-		string_advance(&context->format, length);
+		Advance(&context->format, length);
 
 		return true;
 	}
@@ -203,9 +193,9 @@ write_until_placeholder(FormatContext *context)
 }
 
 inline void
-string_format_impl(FormatContext *context)
+FormatString_Impl(FormatContext *context)
 {
-	while (write_until_placeholder(context))
+	while (WriteUntilPlaceholder(context))
 	{
 		Assert(false, "more placeholders than arguments");
 	}
@@ -213,43 +203,50 @@ string_format_impl(FormatContext *context)
 
 template <typename T, typename... Rest>
 inline void
-string_format_impl(FormatContext *context,
-				   T first, Rest... rest)
+FormatString_Impl(FormatContext *context, T first, Rest... rest)
 {
-	bool found = write_until_placeholder(context);
+	bool found = WriteUntilPlaceholder(context);
 	if (!found)
 	{
 		Assert(false, "more arguments than placeholders");
 	}
 
-	type_formatter(context, first);
+	Formatter(context, first);
 
-	string_format_impl(context, rest...);
+	FormatString_Impl(context, rest...);
 }
 
-// TODO: you can't mem_free(str.data, str.count) because the count is wrong and
-// you have to do array_free(&builder.buffer)
+//
+// NOTE: The returned string shares the builder's buffer. Its count is the text
+// length, which may be smaller than the allocation size, so the following is incorrect:
+// 
+// string s = FormatString(a, ...);
+// MemFree(s.data, s.count, a); // this is wrong
+// 
+// The builder is local to FormatString. If you need to free the buffer
+// explicitly, use a StringBuilder directly and call Free(&builder.buffer)
+// when you're done with the string.
+//
 template <typename... Args>
 inline string
-string_format(Allocator allocator,
-			  string format,
-			  Args... args)
+FormatString(Allocator allocator, string format, Args... args)
 {
-	string_builder builder = {};
-	builder_init(&builder, allocator);
+	StringBuilder builder = {};
+	Init(&builder, allocator);
 
 	FormatContext context = {};
 	context.format = format;
 	context.builder = &builder;
 
-	string_format_impl(&context, args...);
+	FormatString_Impl(&context, args...);
 
-	return builder_to_string(*context.builder);
+	string result = ToString(*context.builder);
+	return result;
 }
 
 //template <typename... Args>
 //inline void
-//builder_print(string_builder *builder,
+//builder_print(StringBuilder *builder,
 //			  string format,
 //			  Args... args)
 //{
@@ -257,5 +254,5 @@ string_format(Allocator allocator,
 //	context.format = format;
 //	context.builder = builder;
 //
-//	string_format_impl(&context, args...);
+//	FormatString_Impl(&context, args...);
 //}

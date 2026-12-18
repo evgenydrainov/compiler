@@ -6,7 +6,7 @@
 #include <string.h> // for memcpy
 
 template <typename T, usize N>
-struct small_array
+struct SmallArray
 {
 	static constexpr usize capacity = N;
 
@@ -31,7 +31,7 @@ struct small_array
 
 template <typename T, usize N>
 inline T *
-Append(small_array<T, N> *array, const IDENTITY(T) &value)
+Append(SmallArray<T, N> *array, const IDENTITY(T) &value)
 {
 	Assert(array->count < array->capacity);
 
@@ -44,7 +44,7 @@ Append(small_array<T, N> *array, const IDENTITY(T) &value)
 
 template <typename T, usize N>
 inline slice<T>
-copy_into_slice(small_array<T, N> array, Arena *arena)
+CopyIntoSlice(const SmallArray<T, N> &array, Arena *arena)
 {
 	slice<T> result = {};
 	result.data = (T *)PushSize(arena, array.count*sizeof(T));
@@ -57,7 +57,7 @@ copy_into_slice(small_array<T, N> array, Arena *arena)
 
 template <typename T, usize N>
 inline T
-array_pop(small_array<T, N> *array)
+Pop(SmallArray<T, N> *array)
 {
 	Assert(array->count > 0);
 
@@ -69,6 +69,7 @@ array_pop(small_array<T, N> *array)
 
 template <typename T>
 template <usize N>
-slice<T>::slice(const small_array<T, N> &array)
-	: data((T *)array.data), count(array.count)
-{}
+slice<T>::slice(SmallArray<T, N> &array)
+	: data(array.data), count(array.count)
+{
+}

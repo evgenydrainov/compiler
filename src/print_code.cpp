@@ -3,54 +3,49 @@
 
 template <typename... Args>
 internal void
-Print(PrintContext *context,
-	  string format,
-	  Args... args)
+Print(PrintContext *context, string format, Args... args)
 {
 	if (context->fromNewLine)
 	{
 		for (int i = 0; i < context->indentation; i++)
 		{
-			file_print(stdout, "    ");
+			FilePrint(stdout, "    ");
 		}
 		context->fromNewLine = false;
 	}
 
-	file_print(stdout, format, args...);
+	FilePrint(stdout, format, args...);
 }
 
 template <typename... Args>
 internal void
-PrintLn(PrintContext *context,
-		string format,
-		Args... args)
+PrintLn(PrintContext *context, string format, Args... args)
 {
 	if (context->fromNewLine)
 	{
 		for (int i = 0; i < context->indentation; i++)
 		{
-			file_print(stdout, "    ");
+			FilePrint(stdout, "    ");
 		}
 		context->fromNewLine = false;
 	}
 
-	file_print(stdout, format, args...);
+	FilePrint(stdout, format, args...);
 
 	if (context->suppressNewLines)
 	{
-		file_print(stdout, " ");
+		FilePrint(stdout, " ");
 		context->suppressNewLines--;
 	}
 	else
 	{
-		file_print(stdout, "\n");
+		FilePrint(stdout, "\n");
 		context->fromNewLine = true;
 	}
 }
 
 internal void
-PrintExpression(PrintContext *context,
-				Node *_node)
+PrintExpression(PrintContext *context, Node *_node)
 {
 	if (!_node)
 	{
@@ -231,12 +226,10 @@ PrintExpression(PrintContext *context,
 }
 
 internal void
-PrintStatement(PrintContext *context,
-			   Node *_node);
+PrintStatement(PrintContext *context, Node *_node);
 
 internal void
-PrintStatementIndented(PrintContext *context,
-					   Node *_node)
+PrintStatementIndented(PrintContext *context, Node *_node)
 {
 	if (_node->kind == NodeKind_Block)
 	{
@@ -251,8 +244,7 @@ PrintStatementIndented(PrintContext *context,
 }
 
 internal void
-PrintStatement(PrintContext *context,
-			   Node *_node)
+PrintStatement(PrintContext *context, Node *_node)
 {
 	if (!_node)
 	{
@@ -443,8 +435,7 @@ PrintStatement(PrintContext *context,
 }
 
 internal void
-PrintTopLevelStatement(PrintContext *context,
-					   Node *_node)
+PrintTopLevelStatement(PrintContext *context, Node *_node)
 {
 	switch (_node->kind)
 	{
@@ -496,9 +487,7 @@ PrintTopLevelStatement(PrintContext *context,
 	}
 }
 
-void
-PrintProgram(PrintContext *context,
-			 Node *_program)
+void PrintProgram(PrintContext *context, Node *_program)
 {
 	BlockNode *program = As<BlockNode>(_program);
 

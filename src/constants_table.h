@@ -31,7 +31,7 @@ struct Constant
 
 struct ConstantsTable
 {
-	dynamic_array<Constant> constants;
+	DynamicArray<Constant> constants;
 };
 
 inline Constant *
@@ -153,6 +153,7 @@ Int64Constant(i64 value)
 	ConstantValue result = {};
 	result.kind = ConstantKind_Int64;
 	result.int64Value = value;
+
 	return result;
 }
 
@@ -162,6 +163,7 @@ Float32Constant(f32 value)
 	ConstantValue result = {};
 	result.kind = ConstantKind_Float32;
 	result.float32Value = value;
+
 	return result;
 }
 
@@ -171,6 +173,7 @@ Float64Constant(f64 value)
 	ConstantValue result = {};
 	result.kind = ConstantKind_Float64;
 	result.float64Value = value;
+
 	return result;
 }
 
@@ -180,5 +183,6 @@ BoolConstant(bool value)
 	ConstantValue result = {};
 	result.kind = ConstantKind_Bool;
 	result.boolValue = value;
+
 	return result;
 }

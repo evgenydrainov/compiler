@@ -66,17 +66,15 @@ struct string
 };
 
 inline bool
-is_whitespace(char c)
+IsWhiteSpace(char c)
 {
-	bool result = (c == ' '
-				   || c == '\n'
-				   || c == '\r'
-				   || c == '\t');
+	bool result = (c == ' ' || c == '\n'
+				   || c == '\r' || c == '\t');
 	return result;
 }
 
 inline void
-string_advance(string *str, usize count = 1)
+Advance(string *str, usize count = 1)
 {
 	Assert(str->count >= count);
 
@@ -85,18 +83,18 @@ string_advance(string *str, usize count = 1)
 }
 
 inline string
-trim_left(string str)
+TrimLeft(string str)
 {
-	while (str && is_whitespace(str[0]))
+	while (str && IsWhiteSpace(str[0]))
 	{
-		string_advance(&str);
+		Advance(&str);
 	}
 
 	return str;
 }
 
 inline bool
-starts_with(string str, string prefix)
+StartsWith(string str, string prefix)
 {
 	bool result = false;
 
@@ -110,16 +108,14 @@ starts_with(string str, string prefix)
 }
 
 inline string
-strip_filename(string filepath)
+StripFileName(string filePath)
 {
-	for (usize i = filepath.count;
-		 i--;)
+	for (usize i = filePath.count; i--;)
 	{
-		if (filepath[i] == '/'
-			|| filepath[i] == '\\')
+		if (filePath[i] == '/' || filePath[i] == '\\')
 		{
-			filepath.count = i + 1;
-			return filepath;
+			filePath.count = i + 1;
+			return filePath;
 		}
 	}
 
@@ -127,21 +123,20 @@ strip_filename(string filepath)
 }
 
 inline string
-string_concat(string a, string b, Allocator allocator)
+Concat(string a, string b, Allocator allocator)
 {
 	string result = {};
 	result.count = a.count + b.count;
 	result.data = (char *)MemAlloc(result.count, DEFAULT_ALIGNMENT, allocator);
 
 	memcpy(result.data, a.data, a.count);
-
 	memcpy(result.data + a.count, b.data, b.count);
 
 	return result;
 }
 
 inline char *
-to_cstring(string str, Allocator allocator)
+ToCString(string str, Allocator allocator)
 {
 	char *result = (char *)MemAlloc(str.count + 1, DEFAULT_ALIGNMENT, allocator);
 	memcpy(result, str.data, str.count);
@@ -151,29 +146,27 @@ to_cstring(string str, Allocator allocator)
 }
 
 inline string
-strip_extension(string filepath)
+StripFileExtension(string filePath)
 {
-	for (usize i = filepath.count;
-		 i--;)
+	for (usize i = filePath.count; i--;)
 	{
-		if (filepath[i] == '.')
+		if (filePath[i] == '.')
 		{
-			filepath.count = i;
-			return filepath;
+			filePath.count = i;
+			return filePath;
 		}
 
-		if (filepath[i] == '/'
-			|| filepath[i] == '\\')
+		if (filePath[i] == '/' || filePath[i] == '\\')
 		{
-			return filepath;
+			return filePath;
 		}
 	}
 
-	return filepath;
+	return filePath;
 }
 
 inline bool
-is_path_absolute(string path)
+IsAbsolutePath(string path)
 {
 	if (path.count >= 1)
 	{
@@ -185,8 +178,7 @@ is_path_absolute(string path)
 
 	if (path.count >= 3)
 	{
-		if (path[1] == ':'
-			&& (path[2] == '/' || path[2] == '\\'))
+		if (path[1] == ':' && (path[2] == '/' || path[2] == '\\'))
 		{
 			return true;
 		}
@@ -196,7 +188,7 @@ is_path_absolute(string path)
 }
 
 inline bool
-string_needs_quoting(string str)
+StringNeedsQuoting(string str)
 {
 	bool insideQuote = false;
 
@@ -226,7 +218,7 @@ inline slice<char>::slice(string str)
 }
 
 inline string
-string_slice(string str, isize from, isize to)
+Slice(string str, isize from, isize to)
 {
 	if (from < 0)
 	{
@@ -242,11 +234,6 @@ string_slice(string str, isize from, isize to)
 	Assert(to >= 0 && to <= (isize)str.count);
 	Assert(from <= to);
 
-	string result = {};
-	result.data = str.data + from;
-	result.count = to - from;
-
+	string result = {str.data + from, (usize)(to - from)};
 	return result;
 }
-
-

@@ -32,7 +32,7 @@ PushSize(Arena *arena, usize size, usize alignment = DEFAULT_ALIGNMENT)
 {
 	Assert(size <= arena->capacity);
 
-	usize alignedPos = align_forward(arena->pos, alignment);
+	usize alignedPos = AlignForward(arena->pos, alignment);
 
 	if (alignedPos + size > arena->capacity)
 	{

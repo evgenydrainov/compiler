@@ -5,7 +5,7 @@
 #include "base_allocator.h"
 
 template <typename T>
-struct dynamic_array
+struct DynamicArray
 {
 	T *data;
 	usize count;
@@ -30,33 +30,33 @@ struct dynamic_array
 
 template <typename T>
 inline void
-array_reserve(dynamic_array<T> *array, usize want_capacity)
+Reserve(DynamicArray<T> *array, usize wantCapacity)
 {
-	if (want_capacity <= array->capacity)
+	if (wantCapacity <= array->capacity)
 	{
 		return;
 	}
 
-	usize new_capacity = array->capacity;
-	if (new_capacity == 0)
+	usize newCapacity = array->capacity;
+	if (newCapacity == 0)
 	{
-		new_capacity = 8;
+		newCapacity = 8;
 	}
 
 	// TODO: change grow strategy for arena allocator maybe
-	while (new_capacity < want_capacity)
+	while (newCapacity < wantCapacity)
 	{
-		new_capacity *= 2;
+		newCapacity *= 2;
 	}
 
 	array->data = (T *)MemResize(array->data, array->capacity*sizeof(T),
-								 new_capacity*sizeof(T), array->allocator);
-	array->capacity = new_capacity;
+								 newCapacity*sizeof(T), array->allocator);
+	array->capacity = newCapacity;
 }
 
 template <typename T>
 inline void
-array_free(dynamic_array<T> *array)
+Free(DynamicArray<T> *array)
 {
 	MemFree(array->data, array->capacity*sizeof(T), array->allocator);
 	array->data = nullptr;
@@ -66,9 +66,9 @@ array_free(dynamic_array<T> *array)
 
 template <typename T>
 inline T *
-Append(dynamic_array<T> *array, const IDENTITY(T) &value)
+Append(DynamicArray<T> *array, const IDENTITY(T) &value)
 {
-	array_reserve(array, array->count + 1);
+	Reserve(array, array->count + 1);
 
 	T *result = &array->data[array->count];
 	*result = value;
@@ -79,10 +79,9 @@ Append(dynamic_array<T> *array, const IDENTITY(T) &value)
 
 template <typename T>
 inline void
-array_add_many(dynamic_array<T> *array,
-			   slice<IDENTITY(T)> values)
+AppendMany(DynamicArray<T> *array, slice<IDENTITY(T)> values)
 {
-	array_reserve(array, array->count + values.count);
+	Reserve(array, array->count + values.count);
 	for (const T &value : values)
 	{
 		array->data[array->count++] = value;
@@ -90,7 +89,7 @@ array_add_many(dynamic_array<T> *array,
 }
 
 template <typename T>
-slice<T>::slice(dynamic_array<T> array)
+slice<T>::slice(DynamicArray<T> array)
 	: data(array.data), count(array.count)
 {
 }

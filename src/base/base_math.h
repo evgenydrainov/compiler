@@ -20,22 +20,24 @@ min(T a, T b)
 }
 
 inline bool
-is_power_of_two(usize x)
+IsPowerOfTwo(usize x)
 {
 	bool result = (x != 0) && ((x & (x - 1)) == 0);
 	return result;
 }
 
 inline usize
-align_forward(usize ptr, usize alignment)
+AlignForward(usize ptr, usize alignment)
 {
-	Assert(is_power_of_two(alignment));
-	return (ptr + (alignment-1)) & ~(alignment-1);
+	Assert(IsPowerOfTwo(alignment));
+	usize result = (ptr + (alignment-1)) & ~(alignment-1);
+	return result;
 }
 
 inline usize
-align_downward(usize ptr, usize alignment)
+AlignDownward(usize ptr, usize alignment)
 {
-	Assert(is_power_of_two(alignment));
-	return ptr & ~(alignment-1);
+	Assert(IsPowerOfTwo(alignment));
+	usize result = ptr & ~(alignment-1);
+	return result;
 }

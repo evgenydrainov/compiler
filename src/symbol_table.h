@@ -12,20 +12,17 @@ struct Symbol
 
 struct SymbolTable
 {
-	dynamic_array<Symbol> symbols;
+	DynamicArray<Symbol> symbols;
 	usize scopeStart;
 	int stackSize;
 	int maxStackSize;
 };
 
 inline Symbol *
-LookupSymbol(SymbolTable *table,
-			 string name,
-			 usize scopeStart)
+LookupSymbol(SymbolTable *table, string name, usize scopeStart)
 {
 	// search backwards
-	for (usize i = table->symbols.count;
-		 i-- != scopeStart;)
+	for (usize i = table->symbols.count; i-- != scopeStart;)
 	{
 		if (table->symbols[i].name == name)
 		{
@@ -37,12 +34,10 @@ LookupSymbol(SymbolTable *table,
 }
 
 inline Symbol *
-DeclareSymbol(SymbolTable *table,
-			  string name,
-			  Type type)
+DeclareSymbol(SymbolTable *table, string name, Type type)
 {
 	int size = SizeOfType(type);
-	size = (int)align_forward(size, 8); // align to 8 for now
+	size = (int)AlignForward(size, 8); // align to 8 for now
 
 	table->stackSize += size;
 
@@ -57,11 +52,10 @@ DeclareSymbol(SymbolTable *table,
 }
 
 inline int
-ReserveSpace(SymbolTable *table,
-			 Type type)
+ReserveSpace(SymbolTable *table, Type type)
 {
 	int size = SizeOfType(type);
-	size = (int)align_forward(size, 8); // align to 8 for now
+	size = (int)AlignForward(size, 8); // align to 8 for now
 
 	table->stackSize += size;
 

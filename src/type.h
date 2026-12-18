@@ -158,7 +158,7 @@ struct StructField
 struct StructInfo
 {
 	string name;
-	list<StructField> fields;
+	List<StructField> fields;
 	Type asFieldType;
 	int size;
 	int alignment;
@@ -421,74 +421,71 @@ FindEnumerator(EnumInfo *info, string name)
 inline bool
 IsSignedInteger(Type type)
 {
-	return (type.kind == TypeKind_Int64
-			|| type.kind == TypeKind_Int32
-			|| type.kind == TypeKind_Int16
-			|| type.kind == TypeKind_Int8);
+	bool result = (type.kind == TypeKind_Int8 || type.kind == TypeKind_Int16
+				   || type.kind == TypeKind_Int32 || type.kind == TypeKind_Int64);
+	return result;
 }
 
 inline bool
 IsUnsignedInteger(Type type)
 {
-	return (type.kind == TypeKind_UInt64
-			|| type.kind == TypeKind_UInt32
-			|| type.kind == TypeKind_UInt16
-			|| type.kind == TypeKind_UInt8);
+	bool result = (type.kind == TypeKind_UInt8 || type.kind == TypeKind_UInt16
+				   || type.kind == TypeKind_UInt32 || type.kind == TypeKind_UInt64);
+	return result;
 }
 
 inline bool
 IsInteger(Type type)
 {
-	return (IsSignedInteger(type)
-			|| IsUnsignedInteger(type));
+	bool result = (IsSignedInteger(type) || IsUnsignedInteger(type));
+	return result;
 }
 
 inline bool
 IsFloatingPoint(Type type)
 {
-	return (type.kind == TypeKind_Float32
-			|| type.kind == TypeKind_Float64);
+	bool result = (type.kind == TypeKind_Float32 || type.kind == TypeKind_Float64);
+	return result;
 }
 
 inline bool
 IsRegisterSized(Type type)
 {
 	int size = SizeOfType(type);
-	return (size == 1
-			|| size == 2
-			|| size == 4
-			|| size == 8);
+	bool result = (size == 1 || size == 2 || size == 4 || size == 8);
+	return result;
 }
 
 inline bool
 IsIntegerLike(Type type)
 {
-	return (IsInteger(type)
-			|| type.kind == TypeKind_Pointer
-			|| type.kind == TypeKind_Proc
-			|| type.kind == TypeKind_Enum
-			|| type.kind == TypeKind_Bool);
+	bool result = (IsInteger(type)
+				   || type.kind == TypeKind_Pointer
+				   || type.kind == TypeKind_Proc
+				   || type.kind == TypeKind_Enum
+				   || type.kind == TypeKind_Bool);
+	return result;
 }
 
 inline bool
 IsNumber(Type type)
 {
-	return (IsInteger(type)
-			|| IsFloatingPoint(type));
+	bool result = (IsInteger(type) || IsFloatingPoint(type));
+	return result;
 }
 
 inline bool
 IsAnyPointer(Type type)
 {
-	return (type.kind == TypeKind_Pointer
-			|| type.kind == TypeKind_Proc);
+	bool result = (type.kind == TypeKind_Pointer || type.kind == TypeKind_Proc);
+	return result;
 }
 
 inline bool
 IsVoidPointer(Type type)
 {
-	return (type.kind == TypeKind_Pointer
-			&& type.pointee->kind == TypeKind_Void);
+	bool result = (type.kind == TypeKind_Pointer && type.pointee->kind == TypeKind_Void);
+	return result;
 }
 
 inline int
@@ -519,78 +516,76 @@ AlignmentOfType(Type type)
 		} break;
 	}
 
-	Assert(result == 1
-		   || result == 2
-		   || result == 4
-		   || result == 8);
+	Assert(result == 1 || result == 2
+		   || result == 4 || result == 8);
 
 	return result;
 }
 
 inline void
-WriteType(Type type, string_builder *builder)
+WriteType(Type type, StringBuilder *builder)
 {
 	switch (type.kind)
 	{
-		case TypeKind_Unknown: {builder_write(builder, "<unknown type>");} break;
-		case TypeKind_InferMe: {builder_write(builder, "<type to be inferred>");} break;
+		case TypeKind_Unknown: {Write(builder, "<unknown type>");} break;
+		case TypeKind_InferMe: {Write(builder, "<type to be inferred>");} break;
 
-		case TypeKind_Void: {builder_write(builder, "void");} break;
+		case TypeKind_Void: {Write(builder, "void");} break;
 
-		case TypeKind_Int8:  {builder_write(builder, "i8");} break;
-		case TypeKind_Int16: {builder_write(builder, "i16");} break;
-		case TypeKind_Int32: {builder_write(builder, "i32");} break;
-		case TypeKind_Int64: {builder_write(builder, "i64");} break;
+		case TypeKind_Int8:  {Write(builder, "i8");} break;
+		case TypeKind_Int16: {Write(builder, "i16");} break;
+		case TypeKind_Int32: {Write(builder, "i32");} break;
+		case TypeKind_Int64: {Write(builder, "i64");} break;
 
-		case TypeKind_UInt8:  {builder_write(builder, "u8");} break;
-		case TypeKind_UInt16: {builder_write(builder, "u16");} break;
-		case TypeKind_UInt32: {builder_write(builder, "u32");} break;
-		case TypeKind_UInt64: {builder_write(builder, "u64");} break;
+		case TypeKind_UInt8:  {Write(builder, "u8");} break;
+		case TypeKind_UInt16: {Write(builder, "u16");} break;
+		case TypeKind_UInt32: {Write(builder, "u32");} break;
+		case TypeKind_UInt64: {Write(builder, "u64");} break;
 
-		case TypeKind_Float32: {builder_write(builder, "f32");} break;
-		case TypeKind_Float64: {builder_write(builder, "f64");} break;
+		case TypeKind_Float32: {Write(builder, "f32");} break;
+		case TypeKind_Float64: {Write(builder, "f64");} break;
 
-		case TypeKind_Bool: {builder_write(builder, "bool");} break;
+		case TypeKind_Bool: {Write(builder, "bool");} break;
 
 		case TypeKind_Pointer:
 		{
-			builder_write(builder, "*");
+			Write(builder, "*");
 			WriteType(*type.pointee, builder);
 		} break;
 
 		case TypeKind_Struct:
 		{
-			builder_write(builder, type.name);
+			Write(builder, type.name);
 		} break;
 
 		case TypeKind_Enum:
 		{
-			builder_write(builder, type.name);
+			Write(builder, type.name);
 		} break;
 
 		case TypeKind_Array:
 		{
-			builder_write(builder, '[');
-			builder_write(builder, type.array.length);
-			builder_write(builder, ']');
+			Write(builder, '[');
+			Write(builder, type.array.length);
+			Write(builder, ']');
 			WriteType(*type.array.elementType, builder);
 		} break;
 
 		case TypeKind_Slice:
 		{
-			builder_write(builder, "[]");
+			Write(builder, "[]");
 			WriteType(*type.array.elementType, builder);
 		} break;
 
 		case TypeKind_DynamicArray:
 		{
-			builder_write(builder, "[..]");
+			Write(builder, "[..]");
 			WriteType(*type.array.elementType, builder);
 		} break;
 
 		case TypeKind_Proc:
 		{
-			builder_write(builder, "proc(");
+			Write(builder, "proc(");
 
 			bool needComma = false;
 			int index = 0;
@@ -599,40 +594,40 @@ WriteType(Type type, string_builder *builder)
 			{
 				if (needComma)
 				{
-					builder_write(builder, ", ");
+					Write(builder, ", ");
 				}
 
-				builder_write(builder, 'a');
-				builder_write(builder, index++);
-				builder_write(builder, ':');
-				builder_write(builder, ' ');
+				Write(builder, 'a');
+				Write(builder, index++);
+				Write(builder, ':');
+				Write(builder, ' ');
 
 				WriteType(it.type, builder);
 
 				needComma = true;
 			}
 
-			builder_write(builder, ")");
+			Write(builder, ")");
 
 			if (type.procInfo->returnType.kind != TypeKind_Void)
 			{
-				builder_write(builder, " -> ");
+				Write(builder, " -> ");
 				WriteType(type.procInfo->returnType, builder);
 			}
 
 			if (type.procInfo->isForeign)
 			{
-				builder_write(builder, " #foreign");
+				Write(builder, " #foreign");
 			}
 
 			if (type.procInfo->isVariadic)
 			{
-				builder_write(builder, " #variadic");
+				Write(builder, " #variadic");
 			}
 
 			if (type.procInfo->isCoroutine)
 			{
-				builder_write(builder, " #coroutine");
+				Write(builder, " #coroutine");
 			}
 		} break;
 	}
@@ -641,42 +636,45 @@ WriteType(Type type, string_builder *builder)
 inline string
 TypeToString(Type type)
 {
-	string_builder builder = {};
-	builder_init(&builder, GetTempAllocator());
+	StringBuilder builder = {};
+	Init(&builder, GetTempAllocator());
 
 	WriteType(type, &builder);
 
-	return builder_to_string(builder);
+	string result = ToString(builder);
+	return result;
 }
 
 inline bool
 IsVector2(Type type)
 {
-	return (type.kind == TypeKind_Array
-			&& type.array.length == 2
-			&& type.array.elementType->kind == TypeKind_Float32);
+	bool result = (type.kind == TypeKind_Array
+				   && type.array.length == 2
+				   && type.array.elementType->kind == TypeKind_Float32);
+	return result;
 }
 
 inline bool
 IsVector3(Type type)
 {
-	return (type.kind == TypeKind_Array
-			&& type.array.length == 3
-			&& type.array.elementType->kind == TypeKind_Float32);
+	bool result = (type.kind == TypeKind_Array
+				   && type.array.length == 3
+				   && type.array.elementType->kind == TypeKind_Float32);
+	return result;
 }
 
 inline bool
 IsVector4(Type type)
 {
-	return (type.kind == TypeKind_Array
-			&& type.array.length == 4
-			&& type.array.elementType->kind == TypeKind_Float32);
+	bool result = (type.kind == TypeKind_Array
+				   && type.array.length == 4
+				   && type.array.elementType->kind == TypeKind_Float32);
+	return result;
 }
 
 inline bool
 IsVectorType(Type type)
 {
-	return (IsVector2(type)
-			|| IsVector3(type)
-			|| IsVector4(type));
+	bool result = (IsVector2(type) || IsVector3(type) || IsVector4(type));
+	return result;
 }

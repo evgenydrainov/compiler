@@ -28,8 +28,8 @@ struct SemanticContext
 
 	Node *currentLoop;
 
-	dynamic_array<GenerateCStringLiteral> cstringLiterals;
-	dynamic_array<GenerateStringLiteral> stringLiterals;
+	DynamicArray<GenerateCStringLiteral> cstringLiterals;
+	DynamicArray<GenerateStringLiteral> stringLiterals;
 
 	Arena *arena;
 
@@ -48,9 +48,9 @@ Error(SemanticContext *context, Node *node, string format, Args... args)
 {
 	if (!context->suppressErrors)
 	{
-		file_print(stderr, "%s(%d, %d): error: ", node->location.fileName, node->location.line, node->location.column);
-		file_print(stderr, format, args...);
-		file_print(stderr, "\n");
+		FilePrint(stderr, "%s(%d, %d): error: ", node->location.fileName, node->location.line, node->location.column);
+		FilePrint(stderr, format, args...);
+		FilePrint(stderr, "\n");
 	}
 	context->hadError = true;
 }
@@ -61,8 +61,8 @@ Note(SemanticContext *context, Node *node, string format, Args... args)
 {
 	if (!context->suppressErrors)
 	{
-		file_print(stderr, "%s(%d, %d): note: ", node->location.fileName, node->location.line, node->location.column);
-		file_print(stderr, format, args...);
-		file_print(stderr, "\n");
+		FilePrint(stderr, "%s(%d, %d): note: ", node->location.fileName, node->location.line, node->location.column);
+		FilePrint(stderr, format, args...);
+		FilePrint(stderr, "\n");
 	}
 }

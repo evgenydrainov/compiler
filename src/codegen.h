@@ -21,8 +21,7 @@ struct CodegenContext
 	slice<GenerateCStringLiteral> cstringLiterals;
 	slice<GenerateStringLiteral> stringLiterals;
 
-	dynamic_array<Node *> deferStack;
+	DynamicArray<Node *> deferStack;
 };
 
-void Generate_x86_64(Node *_program,
-					 CodegenContext *context);
+void Generate_x86_64(Node *_program, CodegenContext *context);

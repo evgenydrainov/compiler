@@ -4,33 +4,29 @@
 
 template <typename... Args>
 internal void
-Emit(CodegenContext *context,
-	 string format,
-	 Args... args)
+Emit(CodegenContext *context, string format, Args... args)
 {
-	file_print(context->out, format, args...);
-	file_print(context->out, "\n");
+	FilePrint(context->out, format, args...);
+	FilePrint(context->out, "\n");
 
-	format = trim_left(format);
+	format = TrimLeft(format);
 
-	if (starts_with(format, "push "))
+	if (StartsWith(format, "push "))
 	{
 		context->stackDepth++;
 	}
 
-	if (starts_with(format, "pop "))
+	if (StartsWith(format, "pop "))
 	{
 		context->stackDepth--;
 	}
 }
 
 internal void
-GenerateStatement(Node *node,
-				  CodegenContext *context);
+GenerateStatement(Node *node, CodegenContext *context);
 
 internal void
-EmitDefers(CodegenContext *context,
-		   usize floor)
+EmitDefers(CodegenContext *context, usize floor)
 {
 	for (usize i = context->deferStack.count;
 		 i-- > floor;)
@@ -44,8 +40,7 @@ EmitDefers(CodegenContext *context,
 }
 
 internal void
-GenerateBlock(Node *baseNode,
-			  CodegenContext *context)
+GenerateBlock(Node *baseNode, CodegenContext *context)
 {
 	BlockNode *node = As<BlockNode>(baseNode);
 
@@ -118,8 +113,7 @@ EmitConvertRaxToIntegerType(Type type, CodegenContext *context)
 }
 
 internal void
-GenerateExpression(Node *baseNode,
-				   CodegenContext *context);
+GenerateExpression(Node *baseNode, CodegenContext *context);
 
 internal char *
 GetRegisterForTypeSize(Type type)
@@ -203,8 +197,7 @@ GenerateLValueAddress(Node *baseNode, CodegenContext *context)
 
 			Emit(context, "    pop rax");
 			Emit(context, "    add rax, %d\t\t; add offset of field '%s'",
-				 node->fieldOffset,
-				 node->fieldName);
+				 node->fieldOffset, node->fieldName);
 			Emit(context, "    push rax");
 		} break;
 
@@ -258,10 +251,7 @@ GenerateLValueAddress(Node *baseNode, CodegenContext *context)
 			Emit(context, "    pop rcx");
 			Emit(context, "    pop rbx");
 
-			if (size == 1
-				|| size == 2
-				|| size == 4
-				|| size == 8)
+			if (size == 1 || size == 2 || size == 4 || size == 8)
 			{
 				Emit(context, "    lea rax, [rbx + rcx * %d]", size);
 				Emit(context, "    push rax");
@@ -632,12 +622,11 @@ GenerateBinaryExpression(Node *baseNode, CodegenContext *context)
 }
 
 internal void
-EmitCopyBytes(CodegenContext *context,
-			  char *destReg, char *srcReg, int size)
+EmitCopyBytes(CodegenContext *context, char *destReg, char *srcReg, int size)
 {
 	int i = 0;
 
-	while (i < align_downward(size, 8))
+	while (i < AlignDownward(size, 8))
 	{
 		if (srcReg)
 		{
@@ -678,7 +667,7 @@ GetSymbolNameForFunction(string linkName, bool isForeign)
 	}
 	else
 	{
-		return string_format(GetTempAllocator(), "proc_%s", linkName);
+		return FormatString(GetTempAllocator(), "proc_%s", linkName);
 	}
 }
 
@@ -740,8 +729,7 @@ EmitCast(Type *targetType, Type *sourceType, CodegenContext *context)
 }
 
 internal void
-GenerateExpression(Node *baseNode,
-				   CodegenContext *context)
+GenerateExpression(Node *baseNode, CodegenContext *context)
 {
 	switch (baseNode->kind)
 	{
@@ -1220,8 +1208,7 @@ GetTagForTypeSize(Type type)
 }
 
 internal void
-GenerateStatement(Node *baseNode,
-				  CodegenContext *context)
+GenerateStatement(Node *baseNode, CodegenContext *context)
 {
 	switch (baseNode->kind)
 	{
@@ -1615,9 +1602,7 @@ IsAlive(ProcDeclNode *node)
 }
 
 internal void
-GenerateTopLevelStatement(Node *baseNode,
-						  FILE *out,
-						  CodegenContext *context)
+GenerateTopLevelStatement(Node *baseNode, FILE *out, CodegenContext *context)
 {
 	switch (baseNode->kind)
 	{
@@ -1857,7 +1842,7 @@ WriteStringBytes(string str, FILE *out)
 	{
 		if (needComma)
 		{
-			file_print(out, ",");
+			FilePrint(out, ",");
 		}
 
 		if (str[i] == '\\')
@@ -1865,11 +1850,11 @@ WriteStringBytes(string str, FILE *out)
 			i++;
 
 			int value = GetEscapeSequenceValue(str[i]);
-			file_print(out, "%d", value);
+			FilePrint(out, "%d", value);
 		}
 		else
 		{
-			file_print(out, "%d", (int)(u8)str[i]);
+			FilePrint(out, "%d", (int)(u8)str[i]);
 		}
 
 		stringLength++;
@@ -1878,9 +1863,9 @@ WriteStringBytes(string str, FILE *out)
 
 	if (needComma)
 	{
-		file_print(out, ",");
+		FilePrint(out, ",");
 	}
-	file_print(out, "0\n");
+	FilePrint(out, "0\n");
 
 	return stringLength;
 }
@@ -1895,22 +1880,22 @@ WriteRawBytes(string str, FILE *out)
 	{
 		if (needDB)
 		{
-			file_print(out, "db ");
+			FilePrint(out, "db ");
 		}
 
 		if (needComma)
 		{
-			file_print(out, ",");
+			FilePrint(out, ",");
 		}
 
-		file_print(out, "%d", (int)(u8)str[i]);
+		FilePrint(out, "%d", (int)(u8)str[i]);
 
 		needComma = true;
 		needDB = false;
 
 		if (i%16 == 15)
 		{
-			file_print(out, "\n");
+			FilePrint(out, "\n");
 			needDB = true;
 			needComma = false;
 		}
@@ -1918,27 +1903,25 @@ WriteRawBytes(string str, FILE *out)
 
 	if (needDB)
 	{
-		file_print(out, "db ");
+		FilePrint(out, "db ");
 	}
 
 	if (needComma)
 	{
-		file_print(out, ",");
+		FilePrint(out, ",");
 	}
 
-	file_print(out, "0\n");
+	FilePrint(out, "0\n");
 }
 
-void
-Generate_x86_64(Node *_program,
-				CodegenContext *context)
+void Generate_x86_64(Node *_program, CodegenContext *context)
 {
 	PROFILE_FUNCTION();
 
 	FILE *out = context->out;
 
-	file_print(out, "default rel\n");
-	file_print(out, "\n");
+	FilePrint(out, "default rel\n");
+	FilePrint(out, "\n");
 
 	BlockNode *program = As<BlockNode>(_program);
 
@@ -1957,46 +1940,46 @@ Generate_x86_64(Node *_program,
 
 			if (node->isForeign)
 			{
-				file_print(out, "extern %s\n", symbolName);
+				FilePrint(out, "extern %s\n", symbolName);
 			}
 			else
 			{
-				file_print(out, "global %s\n", symbolName);
+				FilePrint(out, "global %s\n", symbolName);
 			}
 		}
 	}
 
-	file_print(out, "\n");
+	FilePrint(out, "\n");
 
-	file_print(out, "section .data\n");
-	file_print(out, "\n");
+	FilePrint(out, "section .data\n");
+	FilePrint(out, "\n");
 
 	for (auto &literal : context->cstringLiterals)
 	{
-		file_print(out, "; \"%s\"\n", literal.value);
-		file_print(out, "cstring_literal_%d: db ", literal.uniqueLabelId);
+		FilePrint(out, "; \"%s\"\n", literal.value);
+		FilePrint(out, "cstring_literal_%d: db ", literal.uniqueLabelId);
 
 		WriteStringBytes(literal.value, out);
 
-		file_print(out, "\n");
+		FilePrint(out, "\n");
 	}
 
-	file_print(out, "\n");
+	FilePrint(out, "\n");
 
 	for (auto &literal : context->stringLiterals)
 	{
-		file_print(out, "; \"%s\"\n", literal.value);
-		file_print(out, "string_literal_%d_bytes: db ", literal.uniqueLabelId);
+		FilePrint(out, "; \"%s\"\n", literal.value);
+		FilePrint(out, "string_literal_%d_bytes: db ", literal.uniqueLabelId);
 
 		int stringLength = WriteStringBytes(literal.value, out);
 
-		file_print(out, "string_literal_%d: dq string_literal_%d_bytes, %d\n",
-				   literal.uniqueLabelId, literal.uniqueLabelId, stringLength);
+		FilePrint(out, "string_literal_%d: dq string_literal_%d_bytes, %d\n",
+				  literal.uniqueLabelId, literal.uniqueLabelId, stringLength);
 
-		file_print(out, "\n");
+		FilePrint(out, "\n");
 	}
 
-	file_print(out, "\n");
+	FilePrint(out, "\n");
 
 	for (Node *it : program->statements)
 	{
@@ -2004,16 +1987,16 @@ Generate_x86_64(Node *_program,
 		{
 			EmbedNode *node = As<EmbedNode>(it);
 
-			file_print(out, "%s: ", node->name);
+			FilePrint(out, "%s: ", node->name);
 			WriteRawBytes(node->fileData, out);
-			file_print(out, "\n");
+			FilePrint(out, "\n");
 		}
 	}
 
-	file_print(out, "\n");
+	FilePrint(out, "\n");
 
-	file_print(out, "section .bss\n");
-	file_print(out, "\n");
+	FilePrint(out, "section .bss\n");
+	FilePrint(out, "\n");
 
 	for (Node *it : program->statements)
 	{
@@ -2023,15 +2006,14 @@ Generate_x86_64(Node *_program,
 
 			int size = SizeOfType(node->type);
 
-			file_print(out, "    %s resb %d\n",
-					   node->name, size);
+			FilePrint(out, "    %s resb %d\n", node->name, size);
 		}
 	}
 
-	file_print(out, "\n");
+	FilePrint(out, "\n");
 
-	file_print(out, "section .text\n");
-	file_print(out, "\n");
+	FilePrint(out, "section .text\n");
+	FilePrint(out, "\n");
 
 	for (Node *it : program->statements)
 	{

@@ -56,10 +56,9 @@ internal void
 ErrorAtLocation(Parser *parser, SourceLocation location,
 				string format, Args... args)
 {
-	file_print(stderr, "%s(%d, %d): error: ",
-			   location.fileName, location.line, location.column);
-	file_print(stderr, format, args...);
-	file_print(stderr, "\n");
+	FilePrint(stderr, "%s(%d, %d): error: ", location.fileName, location.line, location.column);
+	FilePrint(stderr, format, args...);
+	FilePrint(stderr, "\n");
 
 	parser->hadError = true;
 }
@@ -74,9 +73,7 @@ ErrorAtToken(Parser *parser, Token token,
 
 template <typename... Args>
 internal void
-ErrorAtCurrent(Parser *parser,
-			   string format,
-			   Args... args)
+ErrorAtCurrent(Parser *parser, string format, Args... args)
 {
 	ErrorAtToken(parser, parser->current, format, args...);
 }
@@ -88,9 +85,7 @@ AdvanceToken(Parser *parser, Lexer *lexer)
 }
 
 internal void
-ExpectToken(Parser *parser,
-			Lexer *lexer,
-			TokenKind kind)
+ExpectToken(Parser *parser, Lexer *lexer, TokenKind kind)
 {
 	bool insertedSemicolon = false;
 
@@ -140,15 +135,11 @@ UnexpectedCurrentToken(Parser *parser)
 }
 
 internal Node *
-ParseExpression(Parser *parser,
-				Lexer *lexer,
-				int minBindingPower,
-				Arena *arena);
+ParseExpression(Parser *parser, Lexer *lexer,
+				int minBindingPower, Arena *arena);
 
 internal Type
-ParseType(Parser *parser,
-		  Lexer *lexer,
-		  Arena *arena)
+ParseType(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	if (parser->current.kind == TokenKind_Star)
 	{
@@ -211,7 +202,7 @@ ParseType(Parser *parser,
 	{
 		AdvanceToken(parser, lexer); // eat the 'proc'
 
-		small_array<ParamInfo, 32> params = {};
+		SmallArray<ParamInfo, 32> params = {};
 
 		ExpectToken(parser, lexer, TokenKind_OpenParen);
 
@@ -239,7 +230,7 @@ ParseType(Parser *parser,
 		type.kind = TypeKind_Proc;
 		type.procInfo = PushStruct<ProcInfo>(arena);
 		type.procInfo->returnType.kind = TypeKind_Void;
-		type.procInfo->params = copy_into_slice(params, arena);
+		type.procInfo->params = CopyIntoSlice(params, arena);
 
 		if (parser->current.kind == TokenKind_Arrow)
 		{
@@ -464,7 +455,7 @@ ParseAtom_Inner(Parser *parser, Lexer *lexer, Arena *arena)
 	{
 		StringNode *node = MakeNode<StringNode>(parser->current.location, arena);
 
-		node->value = string_slice(parser->current.str, 1, -1);
+		node->value = Slice(parser->current.str, 1, -1);
 		node->uniqueId = parser->uniqueLabelId++;
 
 		AdvanceToken(parser, lexer);
@@ -476,7 +467,7 @@ ParseAtom_Inner(Parser *parser, Lexer *lexer, Arena *arena)
 	{
 		CStringNode *node = MakeNode<CStringNode>(parser->current.location, arena);
 
-		node->value = string_slice(parser->current.str, 1, -2);
+		node->value = Slice(parser->current.str, 1, -2);
 		node->uniqueId = parser->uniqueLabelId++;
 
 		AdvanceToken(parser, lexer);
@@ -625,9 +616,7 @@ ParseAtom_Inner(Parser *parser, Lexer *lexer, Arena *arena)
 }
 
 internal Node *
-ParseAtom(Parser *parser,
-		  Lexer *lexer,
-		  Arena *arena)
+ParseAtom(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	Node *result = nullptr;
 	
@@ -686,10 +675,8 @@ ParseAtom(Parser *parser,
 }
 
 internal Node *
-ParseExpression(Parser *parser,
-				Lexer *lexer,
-				int minBindingPower,
-				Arena *arena)
+ParseExpression(Parser *parser, Lexer *lexer,
+				int minBindingPower, Arena *arena)
 {
 	Node *lhs = ParseAtom(parser, lexer, arena);
 	for (;;)
@@ -738,14 +725,10 @@ ParseExpression(Parser *parser,
 }
 
 internal Node *
-ParseStatement(Parser *parser,
-			   Lexer *lexer,
-			   Arena *arena);
+ParseStatement(Parser *parser, Lexer *lexer, Arena *arena);
 
 internal BlockNode *
-ParseBlock(Parser *parser,
-		   Lexer *lexer,
-		   Arena *arena)
+ParseBlock(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	BlockNode *block = MakeNode<BlockNode>(parser->current.location, arena);
 
@@ -762,7 +745,7 @@ ParseBlock(Parser *parser,
 
 		if (statement)
 		{
-			list_append(&block->statements, statement);
+			Append(&block->statements, statement);
 		}
 		else
 		{
@@ -776,9 +759,7 @@ ParseBlock(Parser *parser,
 }
 
 internal Node *
-ParseReturnStatement(Parser *parser,
-					 Lexer *lexer,
-					 Arena *arena)
+ParseReturnStatement(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	ReturnNode *node = MakeNode<ReturnNode>(parser->current.location, arena);
 
@@ -802,9 +783,7 @@ ParseReturnStatement(Parser *parser,
 }
 
 internal Node *
-ParseBlockOrSingleStatement(Parser *parser,
-							Lexer *lexer,
-							Arena *arena)
+ParseBlockOrSingleStatement(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	if (parser->current.kind == TokenKind_OpenBrace)
 	{
@@ -815,10 +794,8 @@ ParseBlockOrSingleStatement(Parser *parser,
 }
 
 internal Node *
-ParseCaseBlock(Parser *parser,
-			   Lexer *lexer,
-			   Arena *arena,
-			   bool *isFallthrough)
+ParseCaseBlock(Parser *parser, Lexer *lexer,
+			   Arena *arena, bool *isFallthrough)
 {
 	BlockNode *block = MakeNode<BlockNode>(parser->current.location, arena);
 
@@ -851,7 +828,7 @@ ParseCaseBlock(Parser *parser,
 
 		if (statement)
 		{
-			list_append(&block->statements, statement);
+			Append(&block->statements, statement);
 		}
 		else
 		{
@@ -863,9 +840,7 @@ ParseCaseBlock(Parser *parser,
 }
 
 internal Node *
-ParseIfStatement(Parser *parser,
-				 Lexer *lexer,
-				 Arena *arena)
+ParseIfStatement(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	// if expr { statements; }
 
@@ -890,9 +865,7 @@ ParseIfStatement(Parser *parser,
 }
 
 internal Node *
-ParseWhileStatement(Parser *parser,
-					Lexer *lexer,
-					Arena *arena)
+ParseWhileStatement(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	// while expr { statements; }
 
@@ -975,9 +948,7 @@ ParseForStatement(Parser *parser, Lexer *lexer, Arena *arena)
 }
 
 internal Node *
-ParseForeachStatement(Parser *parser,
-					  Lexer *lexer,
-					  Arena *arena)
+ParseForeachStatement(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	ExpectToken(parser, lexer, TokenKind_For);
 
@@ -1057,9 +1028,7 @@ ParseForeachStatement(Parser *parser,
 }
 
 internal Node *
-ParseDeferStatement(Parser *parser,
-					Lexer *lexer,
-					Arena *arena)
+ParseDeferStatement(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	DeferNode *node = MakeNode<DeferNode>(parser->current.location, arena);
 
@@ -1071,9 +1040,7 @@ ParseDeferStatement(Parser *parser,
 }
 
 internal Node *
-ParseSwitchStatement(Parser *parser,
-					 Lexer *lexer,
-					 Arena *arena)
+ParseSwitchStatement(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	SwitchNode *node = MakeNode<SwitchNode>(parser->current.location, arena);
 
@@ -1098,7 +1065,7 @@ ParseSwitchStatement(Parser *parser,
 
 			caseNode->body = ParseCaseBlock(parser, lexer, arena, &caseNode->isFallthrough);
 
-			list_append(&node->cases, caseNode);
+			Append(&node->cases, caseNode);
 		}
 		else if (parser->current.kind == TokenKind_Default)
 		{
@@ -1109,7 +1076,7 @@ ParseSwitchStatement(Parser *parser,
 
 			caseNode->body = ParseCaseBlock(parser, lexer, arena, &caseNode->isFallthrough);
 
-			list_append(&node->cases, caseNode);
+			Append(&node->cases, caseNode);
 
 			if (node->hasDefault)
 			{
@@ -1130,9 +1097,7 @@ ParseSwitchStatement(Parser *parser,
 }
 
 internal Node *
-ParseVariableDeclaration(Parser *parser,
-						 Lexer *lexer,
-						 Arena *arena)
+ParseVariableDeclaration(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	// variable declaration
 
@@ -1386,7 +1351,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 
 	// main :: proc(foo: int) -> i64 { statements; }
 
-	small_array<ParamNode *, 32> params = {};
+	SmallArray<ParamNode *, 32> params = {};
 
 	ProcDeclNode *node = MakeNode<ProcDeclNode>(parser->current.location, arena);
 	node->name = functionName;
@@ -1438,7 +1403,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 		Append(&params, param);
 	}
 
-	node->params = copy_into_slice(params, arena);
+	node->params = CopyIntoSlice(params, arena);
 
 	AdvanceToken(parser, lexer); // eat the ')'
 
@@ -1463,7 +1428,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 
 			if (parser->current.kind == TokenKind_String)
 			{
-				node->linkName = string_slice(parser->current.str, 1, -1);
+				node->linkName = Slice(parser->current.str, 1, -1);
 
 				AdvanceToken(parser, lexer);
 			}
@@ -1501,10 +1466,8 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 }
 
 internal Node *
-ParseMacroDefinition(Parser *parser,
-					 Lexer *lexer,
-					 Arena *arena,
-					 string macroName)
+ParseMacroDefinition(Parser *parser, Lexer *lexer,
+					 Arena *arena, string macroName)
 {
 	// foo :: macro(a, b, c) { statements; }
 
@@ -1569,10 +1532,8 @@ ParseMacroDefinition(Parser *parser,
 }
 
 internal Node *
-ParseTypedef(Parser *parser,
-			 Lexer *lexer,
-			 Arena *arena,
-			 string typeName)
+ParseTypedef(Parser *parser, Lexer *lexer,
+			 Arena *arena, string typeName)
 {
 	// foo :: #type T;
 
@@ -1587,10 +1548,8 @@ ParseTypedef(Parser *parser,
 }
 
 internal Node *
-ParseStructDefinition(Parser *parser,
-					  Lexer *lexer,
-					  Arena *arena,
-					  string structName)
+ParseStructDefinition(Parser *parser, Lexer *lexer,
+					  Arena *arena, string structName)
 {
 	StructDeclNode *node = MakeNode<StructDeclNode>(parser->current.location, arena);
 	node->name = structName;
@@ -1684,7 +1643,7 @@ ParseStructDefinition(Parser *parser,
 			}
 		}
 
-		list_append(&node->fields, field);
+		Append(&node->fields, field);
 	}
 
 	ExpectToken(parser, lexer, TokenKind_CloseBrace);
@@ -1693,10 +1652,8 @@ ParseStructDefinition(Parser *parser,
 }
 
 internal Node *
-ParseEnumDefinition(Parser *parser,
-					Lexer *lexer,
-					Arena *arena,
-					string enumName)
+ParseEnumDefinition(Parser *parser, Lexer *lexer,
+					Arena *arena, string enumName)
 {
 	EnumDeclNode *node = MakeNode<EnumDeclNode>(parser->current.location, arena);
 	node->name = enumName;
@@ -1735,7 +1692,7 @@ ParseEnumDefinition(Parser *parser,
 
 		ExpectToken(parser, lexer, TokenKind_Semicolon);
 
-		list_append(&node->enumerators, enumerator);
+		Append(&node->enumerators, enumerator);
 	}
 
 	ExpectToken(parser, lexer, TokenKind_CloseBrace);
@@ -1744,11 +1701,8 @@ ParseEnumDefinition(Parser *parser,
 }
 
 internal Node *
-ParseConstantDefinition(Parser *parser,
-						Lexer *lexer,
-						Arena *arena,
-						string constantName,
-						Type type)
+ParseConstantDefinition(Parser *parser, Lexer *lexer, Arena *arena,
+						string constantName, Type type)
 {
 	ConstantDeclNode *node = MakeNode<ConstantDeclNode>(parser->current.location, arena);
 	node->name = constantName;
@@ -1768,10 +1722,10 @@ ParseEmbedStatement(Parser *parser, Lexer *lexer,
 	EmbedNode *node = MakeNode<EmbedNode>(parser->current.location, arena);
 	node->name = varName;
 
-	string filePath = string_slice(parser->current.str, 1, -1);
+	string filePath = Slice(parser->current.str, 1, -1);
 	ExpectToken(parser, lexer, TokenKind_String);
 
-	node->fileData = read_entire_file(filePath, GetHeapAllocator());
+	node->fileData = LoadFile(filePath, GetHeapAllocator());
 
 	if (!node->fileData)
 	{
@@ -1805,7 +1759,7 @@ ParseTopLevelBlock(Parser *parser, Lexer *lexer, Arena *arena)
 
 		if (statement)
 		{
-			list_append(&block->statements, statement);
+			Append(&block->statements, statement);
 		}
 		else
 		{
@@ -1946,12 +1900,12 @@ ParseTopLevelStatement(Parser *parser, Lexer *lexer, Arena *arena)
 			CompileOptionNode *node = MakeNode<CompileOptionNode>(parser->current.location, arena);
 
 			node->optionKind = CompileOptionKind_link_library;
-			node->libPath = string_slice(parser->current.str, 1, -1);
+			node->libPath = Slice(parser->current.str, 1, -1);
 
-			if (!is_path_absolute(node->libPath))
+			if (!IsAbsolutePath(node->libPath))
 			{
-				string dir = strip_filename(lexer->fileName);
-				node->libPath = string_concat(dir, node->libPath, GetHeapAllocator());
+				string dir = StripFileName(lexer->fileName);
+				node->libPath = Concat(dir, node->libPath, GetHeapAllocator());
 			}
 
 			ExpectToken(parser, lexer, TokenKind_String);
@@ -1968,7 +1922,7 @@ ParseTopLevelStatement(Parser *parser, Lexer *lexer, Arena *arena)
 			CompileOptionNode *node = MakeNode<CompileOptionNode>(parser->current.location, arena);
 
 			node->optionKind = CompileOptionKind_link_system_library;
-			node->libPath = string_slice(parser->current.str, 1, -1);
+			node->libPath = Slice(parser->current.str, 1, -1);
 
 			ExpectToken(parser, lexer, TokenKind_String);
 
@@ -2016,8 +1970,7 @@ ParseTopLevelStatement(Parser *parser, Lexer *lexer, Arena *arena)
 	return nullptr;
 }
 
-Node *
-ParseProgram(Parser *parser, Lexer *lexer, Arena *arena)
+Node *ParseProgram(Parser *parser, Lexer *lexer, Arena *arena)
 {
 	PROFILE_FUNCTION();
 
@@ -2034,7 +1987,7 @@ ParseProgram(Parser *parser, Lexer *lexer, Arena *arena)
 
 		if (statement)
 		{
-			list_append(&block->statements, statement);
+			Append(&block->statements, statement);
 		}
 		else
 		{

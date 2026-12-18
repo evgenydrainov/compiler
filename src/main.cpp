@@ -32,8 +32,8 @@ int main(int argc, char *argv[])
 
 		if (readOutputFilePath)
 		{
-			string outputFilePath = get_absolute_filepath(arg, GetHeapAllocator());
-			options.outputFilePathNoExt = strip_extension(outputFilePath);
+			string outputFilePath = GetAbsoluteFilePath(arg, GetHeapAllocator());
+			options.outputFilePathNoExt = StripFileExtension(outputFilePath);
 
 			readOutputFilePath = false;
 			continue;
@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
 		}
 		else
 		{
-			options.inputFilePath = get_absolute_filepath(arg, GetHeapAllocator());
+			options.inputFilePath = GetAbsoluteFilePath(arg, GetHeapAllocator());
 		}
 	}
 
@@ -99,7 +99,7 @@ int main(int argc, char *argv[])
 
 	if (!options.outputFilePathNoExt)
 	{
-		options.outputFilePathNoExt = strip_extension(options.inputFilePath);
+		options.outputFilePathNoExt = StripFileExtension(options.inputFilePath);
 	}
 
 	CompileResult result = Compile(&options);

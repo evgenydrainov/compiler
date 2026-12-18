@@ -4,10 +4,10 @@
 #include "base_assert.h"
 
 template <typename T>
-struct dynamic_array;
+struct DynamicArray;
 
 template <typename T, usize N>
-struct small_array;
+struct SmallArray;
 
 struct string;
 
@@ -19,10 +19,10 @@ struct slice
 
 	NO_STEP_INTO slice() = default;
 
-	NO_STEP_INTO slice(dynamic_array<T> array);
+	NO_STEP_INTO slice(DynamicArray<T> array);
 
 	template <usize N>
-	NO_STEP_INTO slice(const small_array<T, N> &array);
+	NO_STEP_INTO slice(SmallArray<T, N> &array);
 
 	// this is implemented only for T=char
 	NO_STEP_INTO slice(string str) = delete;

@@ -16,8 +16,7 @@ CopyBaseFields(Node *copyFrom, Arena *arena)
 	return node;
 }
 
-Node *
-InstantiateMacro(Node *baseNode, InstantiateContext *context)
+Node *InstantiateMacro(Node *baseNode, InstantiateContext *context)
 {
 	if (!baseNode)
 	{
@@ -112,7 +111,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 						else
 						{
 							VarNode *result = MakeNode<VarNode>(node->location, arena);
-							result->name = string_format(GetArenaAllocator(arena), "$arg_%d_%d", i, context->uniqueId);
+							result->name = FormatString(GetArenaAllocator(arena), "$arg_%d_%d", i, context->uniqueId);
 
 							return result;
 						}
@@ -167,7 +166,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			for (Node *it : node->statements)
 			{
 				Node *statement = InstantiateMacro(it, context);
-				list_append(&result->statements, statement);
+				Append(&result->statements, statement);
 			}
 
 			return result;
@@ -398,7 +397,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			for (CaseNode *it : node->cases)
 			{
 				Node *instantiated = InstantiateMacro(it, context);
-				list_append(&result->cases, As<CaseNode>(instantiated));
+				Append(&result->cases, As<CaseNode>(instantiated));
 			}
 
 			return result;

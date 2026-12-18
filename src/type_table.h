@@ -5,12 +5,11 @@
 
 struct TypeTable
 {
-	dynamic_array<Type> types;
+	DynamicArray<Type> types;
 };
 
 inline Type *
-LookupType(TypeTable *table,
-		   string name)
+LookupType(TypeTable *table, string name)
 {
 	for (auto &it : table->types)
 	{

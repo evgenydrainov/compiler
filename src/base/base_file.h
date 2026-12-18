@@ -6,77 +6,76 @@
 #include "base_format.h"
 #include <stdio.h> // for fopen
 
+struct HINSTANCE__;
+
 extern "C"
 {
 __declspec(dllimport) unsigned long __stdcall
-GetModuleFileNameA(struct HINSTANCE__ *hModule,
-				   char *lpFilename,
-				   unsigned long nSize);
+GetModuleFileNameA(HINSTANCE__ *hModule, char *lpFilename, unsigned long nSize);
 
 __declspec(dllimport) unsigned long __stdcall
-GetFullPathNameA(const char *lpFileName,
-				 unsigned long nBufferLength,
-				 char *lpBuffer,
-				 char **lpFilePart);
+GetFullPathNameA(const char *lpFileName, unsigned long nBufferLength,
+				 char *lpBuffer, char **lpFilePart);
 }
 
 inline string
-get_executable_filepath(Allocator allocator)
+GetExecutableFilePath(Allocator allocator)
 {
 	char *buffer = (char *)MemAlloc(260, DEFAULT_ALIGNMENT, allocator);
 
 	u32 size = GetModuleFileNameA(nullptr, buffer, 260);
 	Assert(size != 0);
 
-	return {buffer, size};
+	string result = {buffer, size};
+	return result;
 }
 
 inline string
-get_absolute_filepath(string relative_path, Allocator allocator)
+GetAbsoluteFilePath(string relativePath, Allocator allocator)
 {
-	char *relative_path_cstr = to_cstring(relative_path, GetTempAllocator());
+	char *relativePathCStr = ToCString(relativePath, GetTempAllocator());
 
-	u32 absolute_path_size = GetFullPathNameA(relative_path_cstr, 0, nullptr, nullptr);
-	if (absolute_path_size == 0)
+	u32 absolutePathSize = GetFullPathNameA(relativePathCStr, 0, nullptr, nullptr);
+	if (absolutePathSize == 0)
 	{
 		return {};
 	}
 
-	char *absolute_path = (char *)MemAlloc(absolute_path_size, DEFAULT_ALIGNMENT, allocator);
+	char *absolutePath = (char *)MemAlloc(absolutePathSize, DEFAULT_ALIGNMENT, allocator);
 
-	u32 written = GetFullPathNameA(relative_path_cstr, absolute_path_size, absolute_path, nullptr);
-	if (!(written != 0 && written < absolute_path_size))
+	u32 written = GetFullPathNameA(relativePathCStr, absolutePathSize, absolutePath, nullptr);
+	if (!(written != 0 && written < absolutePathSize))
 	{
 		return {};
 	}
 
 	string result = {};
-	result.data = absolute_path;
-	result.count = absolute_path_size - 1;
+	result.data = absolutePath;
+	result.count = absolutePathSize - 1;
 
 	return result;
 }
 
 inline string
-read_entire_file(char *filepath, Allocator allocator)
+LoadFile(char *filePath, Allocator allocator)
 {
 	string result = {};
 	
 	FILE *file;
-	fopen_s(&file, filepath, "rb");
+	fopen_s(&file, filePath, "rb");
 	if (file)
 	{
 		fseek(file, 0, SEEK_END);
-		usize filesize = ftell(file);
+		usize fileSize = ftell(file);
 
-		char *filedata = (char *)MemAlloc(filesize + 1, DEFAULT_ALIGNMENT, allocator);
-		if (filedata)
+		char *fileData = (char *)MemAlloc(fileSize + 1, DEFAULT_ALIGNMENT, allocator);
+		if (fileData)
 		{
 			fseek(file, 0, SEEK_SET);
-			if (fread(filedata, 1, filesize, file) == filesize)
+			if (fread(fileData, 1, fileSize, file) == fileSize)
 			{
-				filedata[filesize] = 0;
-				result = {filedata, filesize};
+				fileData[fileSize] = 0;
+				result = {fileData, fileSize};
 			}
 		}
 		
@@ -87,39 +86,40 @@ read_entire_file(char *filepath, Allocator allocator)
 }
 
 inline string
-read_entire_file(string filepath, Allocator allocator)
+LoadFile(string filePath, Allocator allocator)
 {
-	char *cstr = to_cstring(filepath, GetTempAllocator());
+	char *cstr = ToCString(filePath, GetTempAllocator());
+	string result = LoadFile(cstr, allocator);
 
-	return read_entire_file(cstr, allocator);
+	return result;
 }
 
 inline string
-get_executable_dir(Allocator allocator)
+GetExecutableDir(Allocator allocator)
 {
-	string exe_file_path = get_executable_filepath(allocator);
-	string exe_file_dir = strip_filename(exe_file_path);
+	string exeFilePath = GetExecutableFilePath(allocator);
+	string result = StripFileName(exeFilePath);
 
-	return exe_file_dir;
+	return result;
 }
 
 template <typename... Args>
 inline void
-file_print(FILE *file, string format, Args... args)
+FilePrint(FILE *file, string format, Args... args)
 {
 	Allocator allocator = GetTempAllocator();
 
-	string_builder builder = {};
-	builder_init(&builder, allocator);
+	StringBuilder builder = {};
+	Init(&builder, allocator);
 
 	FormatContext context = {};
 	context.format = format;
 	context.builder = &builder;
 
-	string_format_impl(&context, args...);
+	FormatString_Impl(&context, args...);
 
-	string str = builder_to_string(*context.builder);
+	string str = ToString(*context.builder);
 	fwrite(str.data, 1, str.count, file);
 
-	array_free(&builder.buffer);
+	Free(&builder.buffer);
 }

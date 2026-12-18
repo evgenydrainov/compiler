@@ -6,46 +6,46 @@
 #include "base_dynamic_array.h"
 #include <stdio.h> // for snprintf
 
-struct string_builder
+struct StringBuilder
 {
-	dynamic_array<char> buffer;
+	DynamicArray<char> buffer;
 };
 
 inline void
-builder_init(string_builder *builder, Allocator allocator)
+Init(StringBuilder *builder, Allocator allocator)
 {
 	builder->buffer.allocator = allocator;
 }
 
 inline void
-builder_write(string_builder *builder, char ch)
+Write(StringBuilder *builder, char ch)
 {
 	Append(&builder->buffer, ch);
 }
 
 inline void
-builder_write(string_builder *builder, string str)
+Write(StringBuilder *builder, string str)
 {
-	array_add_many(&builder->buffer, str);
+	AppendMany(&builder->buffer, str);
 }
 
 inline void
-builder_write(string_builder *builder, bool value)
+Write(StringBuilder *builder, bool value)
 {
-	builder_write(builder, value ? string{"true"} : string{"false"});
+	Write(builder, value ? string{"true"} : string{"false"});
 }
 
 inline void
-builder_write(string_builder *builder, const char *value)
+Write(StringBuilder *builder, const char *value)
 {
 	for (const char *it = value; *it; it++)
 	{
-		builder_write(builder, *it);
+		Write(builder, *it);
 	}
 }
 
 inline void
-builder_write(string_builder *builder, u64 value)
+Write(StringBuilder *builder, u64 value)
 {
 	if (value == 0)
 	{
@@ -68,7 +68,7 @@ builder_write(string_builder *builder, u64 value)
 }
 
 inline void
-builder_write(string_builder *builder, i64 value)
+Write(StringBuilder *builder, i64 value)
 {
 	if (value < 0)
 	{
@@ -76,23 +76,23 @@ builder_write(string_builder *builder, i64 value)
 		value = -value;
 	}
 
-	builder_write(builder, (u64)value);
+	Write(builder, (u64)value);
 }
 
 inline void
-builder_write(string_builder *builder, u32 value)
+Write(StringBuilder *builder, u32 value)
 {
-	builder_write(builder, (u64)value);
+	Write(builder, (u64)value);
 }
 
 inline void
-builder_write(string_builder *builder, i32 value)
+Write(StringBuilder *builder, i32 value)
 {
-	builder_write(builder, (i64)value);
+	Write(builder, (i64)value);
 }
 
 inline void
-builder_write_hex(string_builder *builder, u64 value)
+WriteHex(StringBuilder *builder, u64 value)
 {
 	if (value == 0)
 	{
@@ -106,7 +106,7 @@ builder_write_hex(string_builder *builder, u64 value)
 		magnitude *= 16;
 	}
 
-	local_persist char alphabet[16] =
+	char alphabet[16] =
 	{
 		'0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F'
 	};
@@ -120,18 +120,19 @@ builder_write_hex(string_builder *builder, u64 value)
 }
 
 inline void
-builder_write_hex(string_builder *builder, u32 value)
+WriteHex(StringBuilder *builder, u32 value)
 {
-	builder_write_hex(builder, (u64)value);
+	WriteHex(builder, (u64)value);
 }
 
 inline void
-builder_write(string_builder *builder, f64 value)
+Write(StringBuilder *builder, f64 value)
 {
 	int length = snprintf(nullptr, 0, "%f", value) + 1;
 
-	array_reserve(&builder->buffer, builder->buffer.count + length);
+	Reserve(&builder->buffer, builder->buffer.count + length);
 
+	// TODO: get a portable float to string function
 	snprintf(builder->buffer.end(), length, "%f", value);
 
 	builder->buffer.count += length;
@@ -141,13 +142,14 @@ builder_write(string_builder *builder, f64 value)
 }
 
 inline void
-builder_write(string_builder *builder, f32 value)
+Write(StringBuilder *builder, f32 value)
 {
-	builder_write(builder, (f64)value);
+	Write(builder, (f64)value);
 }
 
 inline string
-builder_to_string(string_builder builder)
+ToString(StringBuilder builder)
 {
-	return {builder.buffer.data, builder.buffer.count};
+	string result = {builder.buffer.data, builder.buffer.count};
+	return result;
 }

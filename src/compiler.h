@@ -21,8 +21,8 @@ struct CompileOptions
 
 	string compilerInstallDir;
 
-	dynamic_array<string> libraries;
-	dynamic_array<string> systemLibraries;
+	DynamicArray<string> libraries;
+	DynamicArray<string> systemLibraries;
 
 	bool useVendorLld;
 	bool printCode;

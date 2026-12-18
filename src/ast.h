@@ -132,9 +132,9 @@ GetUnaryOpSymbol(UnaryOp op)
 {
 	switch (op)
 	{
-		case UnaryOp_Negate: return "-";
+		case UnaryOp_Negate:     return "-";
 		case UnaryOp_LogicalNot: return "!";
-		case UnaryOp_BitNegate: return "~";
+		case UnaryOp_BitNegate:  return "~";
 	}
 	Assert(false);
 	return "";
@@ -214,7 +214,7 @@ struct BlockNode : public Node
 {
 	static constexpr NodeKind KIND = NodeKind_Block;
 
-	list<Node> statements;
+	List<Node> statements;
 };
 
 struct IfNode : public Node
@@ -272,7 +272,7 @@ struct CallNode : public Node
 
 	Node *callee;
 
-	small_array<Node *, 32> arguments;
+	SmallArray<Node *, 32> arguments;
 
 	ProcInfo *signature;
 	
@@ -326,7 +326,7 @@ struct StructDeclNode : public Node
 	static constexpr NodeKind KIND = NodeKind_StructDecl;
 
 	string name;
-	list<StructFieldDeclNode> fields;
+	List<StructFieldDeclNode> fields;
 };
 
 struct FieldAccessNode : public Node
@@ -383,7 +383,7 @@ struct EnumDeclNode : public Node
 	static constexpr NodeKind KIND = NodeKind_EnumDecl;
 
 	string name;
-	list<EnumeratorDeclNode> enumerators;
+	List<EnumeratorDeclNode> enumerators;
 	Type underlyingType;
 };
 
@@ -453,7 +453,7 @@ struct SwitchNode : public Node
 	static constexpr NodeKind KIND = NodeKind_Switch;
 
 	Node *expr;
-	list<CaseNode> cases;
+	List<CaseNode> cases;
 	bool hasDefault;
 };
 
@@ -476,7 +476,7 @@ struct MacroDeclNode : public Node
 	string name;
 	Node *body;
 
-	small_array<ParamNode *, 32> params;
+	SmallArray<ParamNode *, 32> params;
 
 	bool dontBind;
 	bool isExpressionMacro;
@@ -630,6 +630,7 @@ MakeVarNode(SourceLocation location, string varName, Arena *arena)
 {
 	VarNode *node = MakeNode<VarNode>(location, arena);
 	node->name = varName;
+
 	return node;
 }
 
@@ -641,6 +642,7 @@ MakeVarDeclNodeInfer(SourceLocation location, string varName,
 	node->name = varName;
 	node->expr = expr;
 	node->type.kind = TypeKind_InferMe;
+
 	return node;
 }
 
@@ -650,5 +652,6 @@ MakeAssignNode(SourceLocation location, Node *lhs, Node *rhs, Arena *arena)
 	AssignNode *node = MakeNode<AssignNode>(location, arena);
 	node->lhs = lhs;
 	node->rhs = rhs;
+
 	return node;
 }

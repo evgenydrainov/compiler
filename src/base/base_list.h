@@ -2,41 +2,41 @@
 
 #include "base_types.h"
 
-template <typename TNode>
-struct list
+template <typename T>
+struct List
 {
 	struct iterator
 	{
-		TNode *node;
+		T *node;
 
 		iterator &operator++()
 		{
-			node = static_cast<TNode *>(node->next);
+			node = static_cast<T *>(node->next);
 			return *this;
 		}
 
-		TNode * operator*()
+		T * operator*()
 		{
 			return node;
 		}
 
-		bool operator!=(iterator other)
+		bool operator!=(iterator other) const
 		{
 			return node != other.node;
 		}
 	};
 
-	TNode *head;
-	TNode *tail;
+	T *head;
+	T *tail;
 	usize count;
 
 	iterator begin() { return {head};    }
 	iterator end()   { return {nullptr}; }
 };
 
-template <typename TNode>
+template <typename T>
 inline void
-list_append(list<TNode> *list, IDENTITY(TNode) *node)
+Append(List<T> *list, IDENTITY(T) *node)
 {
 	Assert(!node->next);
 

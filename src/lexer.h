@@ -221,7 +221,7 @@ struct Lexer
 	char *lineStart;
 	int line;
 
-	small_array<LexerFrame, MAX_INCLUDE_DEPTH> includeStack;
+	SmallArray<LexerFrame, MAX_INCLUDE_DEPTH> includeStack;
 
 	LexerContext *context;
 };

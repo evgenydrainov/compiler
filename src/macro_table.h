@@ -12,7 +12,7 @@ struct Macro
 
 struct MacroTable
 {
-	dynamic_array<Macro> macros;
+	DynamicArray<Macro> macros;
 };
 
 inline Macro *

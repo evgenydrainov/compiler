@@ -21,23 +21,23 @@ CreateProcessA(const char *lpApplicationName,
 }
 
 inline int
-create_process(slice<string> commandLine, subprocess_s *out_process)
+CreateProcess(slice<string> commandLine, subprocess_s *out_process)
 {
 	*out_process = {};
 
-	dynamic_array<char> commandLineCombined = {};
+	DynamicArray<char> commandLineCombined = {};
 	commandLineCombined.allocator = GetTempAllocator();
 
 	for (string arg : commandLine)
 	{
-		bool needQuote = string_needs_quoting(arg);
+		bool needQuote = StringNeedsQuoting(arg);
 
 		if (needQuote)
 		{
 			Append(&commandLineCombined, '"');
 		}
 
-		array_add_many(&commandLineCombined, arg);
+		AppendMany(&commandLineCombined, arg);
 
 		if (needQuote)
 		{
@@ -77,10 +77,10 @@ create_process(slice<string> commandLine, subprocess_s *out_process)
 }
 
 inline int
-run_process(slice<string> commandLine)
+RunProcess(slice<string> commandLine)
 {
 	subprocess_s process;
-	if (create_process(commandLine, &process) != 0)
+	if (CreateProcess(commandLine, &process) != 0)
 	{
 		return -1;
 	}

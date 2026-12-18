@@ -243,9 +243,7 @@ ReinterpretNode(Node *&node)
 }
 
 internal bool
-CanImplicitlyCast(Type *targetType,
-				  Node *source,
-				  SemanticContext *context)
+CanImplicitlyCast(Type *targetType, Node *source, SemanticContext *context)
 {
 	// TODO: implicit casts don't generate any code, is this a problem?
 
@@ -602,8 +600,8 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 
 				string operatorName = GetBinaryOpNameForOperator(node->op);
 
-				string funcName = string_format(GetArenaAllocator(context->arena), "__%s_%s_%s",
-												operatorName, lhsName, rhsName);
+				string funcName = FormatString(GetArenaAllocator(context->arena), "__%s_%s_%s",
+											   operatorName, lhsName, rhsName);
 
 				CallNode *newNode = MakeNode<CallNode>(node->location, context->arena);
 				newNode->callee = MakeVarNode(node->location, funcName, context->arena);
@@ -711,8 +709,7 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 	}
 }
 
-void
-AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
+void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 {
 	// assert that every node is analyzed only once
 	// maybe allow to analyze again and make it a noop?
@@ -1007,26 +1004,26 @@ AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 				instContext.uniqueId = ++context->macroInstantiationUniqueId;
 				instContext.arguments = node->arguments;
 
-				list<Node> statements = {};
+				List<Node> statements = {};
 
 				if (!macro->decl->dontBind)
 				{
 					for (int i = 0; i < node->arguments.count; i++)
 					{
-						string name = string_format(GetArenaAllocator(context->arena), "$arg_%d_%d", i, instContext.uniqueId);
+						string name = FormatString(GetArenaAllocator(context->arena), "$arg_%d_%d", i, instContext.uniqueId);
 
 						VarDeclNode *varDecl = MakeNode<VarDeclNode>(node->location, context->arena);
 						varDecl->name = name;
 						varDecl->expr = node->arguments[i];
 						varDecl->type.kind = TypeKind_InferMe;
 
-						list_append(&statements, varDecl);
+						Append(&statements, varDecl);
 					}
 				}
 
 				{
 					Node *instantiated = InstantiateMacro(macro->decl->body, &instContext);
-					list_append(&statements, instantiated);
+					Append(&statements, instantiated);
 				}
 
 				BlockNode *newNode = ReinterpretNode<BlockNode>(node);
@@ -1148,7 +1145,7 @@ AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 			if (!IsRegisterSized(node->inferredType))
 			{
 				// TODO: is this alignment correct?
-				context->symTable->stackSize = (int)align_forward(context->symTable->stackSize, 16);
+				context->symTable->stackSize = (int)AlignForward(context->symTable->stackSize, 16);
 				node->returnSlotOffset = ReserveSpace(context->symTable, node->inferredType);
 			}
 			else if (node->inferredType.kind == TypeKind_Struct || node->inferredType.kind == TypeKind_Array)
@@ -1856,7 +1853,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 			Node *instantiated = InstantiateMacro(macro->decl->body, &instContext);
 
 			BlockNode *newNode = ReinterpretNode<BlockNode>(node);
-			list_append(&newNode->statements, instantiated);
+			Append(&newNode->statements, instantiated);
 
 			AnalyzeStatement(newNode, context);
 		} break;
@@ -1897,7 +1894,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 			Node *instantiated = InstantiateMacro(macro->decl->body, &instContext);
 
 			BlockNode *newNode = ReinterpretNode<BlockNode>(node);
-			list_append(&newNode->statements, instantiated);
+			Append(&newNode->statements, instantiated);
 
 			AnalyzeStatement(newNode, context);
 		} break;
@@ -2102,7 +2099,7 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 
 			if (node->body)
 			{
-				int stackSize = (int)align_forward(context->symTable->maxStackSize, 16);
+				int stackSize = (int)AlignForward(context->symTable->maxStackSize, 16);
 				node->stackSize = stackSize;
 				function->frameSize = stackSize;
 			}
@@ -2257,7 +2254,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				}
 				else
 				{
-					offset = (int)align_forward(offset, alignment);
+					offset = (int)AlignForward(offset, alignment);
 				}
 
 				{
@@ -2266,7 +2263,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 					fieldInfo->type = field->type;
 					fieldInfo->offset = offset;
 
-					list_append(&type->structInfo->fields, fieldInfo);
+					Append(&type->structInfo->fields, fieldInfo);
 				}
 
 				if (field->importMembers)
@@ -2282,7 +2279,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 								fieldInfo->type = importField->type;
 								fieldInfo->offset = offset + importField->offset;
 
-								list_append(&type->structInfo->fields, fieldInfo);
+								Append(&type->structInfo->fields, fieldInfo);
 							}
 							else
 							{
@@ -2318,7 +2315,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			}
 			else
 			{
-				type->structInfo->size = (int)align_forward(offset, maxFieldAlignment);
+				type->structInfo->size = (int)AlignForward(offset, maxFieldAlignment);
 				type->structInfo->alignment = maxFieldAlignment;
 			}
 
@@ -2479,7 +2476,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 
 			bool condition = EvaluateConstantExpressionBool(node->condition, context);
 
-			auto Handle = [&](list<Node> statements) -> void
+			auto Handle = [&](List<Node> statements) -> void
 			{
 				BlockNode *newNode = ReinterpretNode<BlockNode>(node);
 				newNode->statements = statements;
@@ -2536,8 +2533,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 	}
 }
 
-void
-SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
+void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 {
 	PROFILE_FUNCTION();
 

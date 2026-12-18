@@ -16,12 +16,11 @@ struct Function
 
 struct FunctionTable
 {
-	dynamic_array<Function> functions;
+	DynamicArray<Function> functions;
 };
 
 inline Function *
-LookupFunction(FunctionTable *table,
-			   string name)
+LookupFunction(FunctionTable *table, string name)
 {
 	for (auto &it : table->functions)
 	{
