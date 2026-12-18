@@ -191,7 +191,7 @@ is_pause_pressed :: proc() -> bool
 // the further from the paddle's center the ball hits, the steeper the angle
 ball_bounce_off_paddle :: proc(ball: *Entity, paddle: *Entity)
 {
-	speed := vec2_length(ball.vel);
+	speed := length_vec2(ball.vel);
 
 	offset := clamp_f32((ball.pos.x - paddle.pos.x) / (paddle.size.x*0.5), -1, 1);
 
@@ -205,7 +205,7 @@ ball_bounce_off_brick :: proc(ball: *Entity, brick: *Entity)
 {
 	diff := ball.pos - brick.pos;
 
-	overlap := (ball.size + brick.size)*0.5 - vec2_abs(diff);
+	overlap := (ball.size + brick.size)*0.5 - abs_vec2(diff);
 
 	if overlap.x < overlap.y
 	{
@@ -217,7 +217,7 @@ ball_bounce_off_brick :: proc(ball: *Entity, brick: *Entity)
 	}
 
 	// speed up a little with every brick
-	speed := vec2_length(ball.vel);
+	speed := length_vec2(ball.vel);
 	if speed*BALL_SPEEDUP <= BALL_MAX_SPEED
 	{
 		ball.vel *= BALL_SPEEDUP;

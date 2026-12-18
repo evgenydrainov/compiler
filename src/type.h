@@ -3,7 +3,7 @@
 #include "base/base.h"
 
 #ifndef TYPE_USE_DECLSPEC_PROPERTY
-#  define TYPE_USE_DECLSPEC_PROPERTY 0
+#  define TYPE_USE_DECLSPEC_PROPERTY 0 // disable by default
 #endif
 
 #if TYPE_USE_DECLSPEC_PROPERTY
