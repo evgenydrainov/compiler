@@ -31,7 +31,7 @@ struct small_array
 
 template <typename T, usize N>
 inline T *
-array_add(small_array<T, N> *array, const IDENTITY(T) &value)
+Append(small_array<T, N> *array, const IDENTITY(T) &value)
 {
 	Assert(array->count < array->capacity);
 
@@ -47,7 +47,7 @@ inline slice<T>
 copy_into_slice(small_array<T, N> array, Arena *arena)
 {
 	slice<T> result = {};
-	result.data = (T *)push_size(arena, array.count*sizeof(T));
+	result.data = (T *)PushSize(arena, array.count*sizeof(T));
 	result.count = array.count;
 
 	memcpy(result.data, array.data, array.count*sizeof(T));

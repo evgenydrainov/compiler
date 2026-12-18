@@ -597,7 +597,7 @@ template <typename T>
 inline T *
 MakeNode(SourceLocation location, Arena *arena)
 {
-	T *node = push_struct<T>(arena);
+	T *node = PushStruct<T>(arena);
 	node->kind = T::KIND;
 	node->location = location;
 

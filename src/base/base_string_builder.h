@@ -20,7 +20,7 @@ builder_init(string_builder *builder, Allocator allocator)
 inline void
 builder_write(string_builder *builder, char ch)
 {
-	array_add(&builder->buffer, ch);
+	Append(&builder->buffer, ch);
 }
 
 inline void
@@ -49,7 +49,7 @@ builder_write(string_builder *builder, u64 value)
 {
 	if (value == 0)
 	{
-		array_add(&builder->buffer, '0');
+		Append(&builder->buffer, '0');
 		return;
 	}
 
@@ -62,7 +62,7 @@ builder_write(string_builder *builder, u64 value)
 	while (magnitude > 0)
 	{
 		char ch = '0' + ((value / magnitude) % 10);
-		array_add(&builder->buffer, ch);
+		Append(&builder->buffer, ch);
 		magnitude /= 10;
 	}
 }
@@ -72,7 +72,7 @@ builder_write(string_builder *builder, i64 value)
 {
 	if (value < 0)
 	{
-		array_add(&builder->buffer, '-');
+		Append(&builder->buffer, '-');
 		value = -value;
 	}
 
@@ -96,7 +96,7 @@ builder_write_hex(string_builder *builder, u64 value)
 {
 	if (value == 0)
 	{
-		array_add(&builder->buffer, '0');
+		Append(&builder->buffer, '0');
 		return;
 	}
 
@@ -114,7 +114,7 @@ builder_write_hex(string_builder *builder, u64 value)
 	while (magnitude > 0)
 	{
 		char ch = alphabet[(value / magnitude) % 16];
-		array_add(&builder->buffer, ch);
+		Append(&builder->buffer, ch);
 		magnitude /= 16;
 	}
 }

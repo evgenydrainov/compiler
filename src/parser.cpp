@@ -154,7 +154,7 @@ ParseType(Parser *parser,
 	{
 		Type type = {};
 		type.kind = TypeKind_Pointer;
-		type.pointee = push_struct<Type>(arena);
+		type.pointee = PushStruct<Type>(arena);
 
 		AdvanceToken(parser, lexer); // eat the '*'
 
@@ -171,7 +171,7 @@ ParseType(Parser *parser,
 		{
 			Type type = {};
 			type.kind = TypeKind_Slice;
-			type.array.elementType = push_struct<Type>(arena);
+			type.array.elementType = PushStruct<Type>(arena);
 
 			ExpectToken(parser, lexer, TokenKind_CloseBracket);
 
@@ -186,7 +186,7 @@ ParseType(Parser *parser,
 
 			Type type = {};
 			type.kind = TypeKind_DynamicArray;
-			type.array.elementType = push_struct<Type>(arena);
+			type.array.elementType = PushStruct<Type>(arena);
 
 			ExpectToken(parser, lexer, TokenKind_CloseBracket);
 
@@ -197,7 +197,7 @@ ParseType(Parser *parser,
 
 		Type type = {};
 		type.kind = TypeKind_Array;
-		type.array.elementType = push_struct<Type>(arena);
+		type.array.elementType = PushStruct<Type>(arena);
 		type.array.lengthExpr = ParseExpression(parser, lexer, 0, arena);
 
 		ExpectToken(parser, lexer, TokenKind_CloseBracket);
@@ -230,14 +230,14 @@ ParseType(Parser *parser,
 			ParamInfo param = {};
 			param.type = ParseType(parser, lexer, arena);
 
-			array_add(&params, param);
+			Append(&params, param);
 		}
 
 		ExpectToken(parser, lexer, TokenKind_CloseParen);
 
 		Type type = {};
 		type.kind = TypeKind_Proc;
-		type.procInfo = push_struct<ProcInfo>(arena);
+		type.procInfo = PushStruct<ProcInfo>(arena);
 		type.procInfo->returnType.kind = TypeKind_Void;
 		type.procInfo->params = copy_into_slice(params, arena);
 
@@ -412,7 +412,7 @@ ParseCallArguments(Parser *parser, Lexer *lexer,
 		}
 
 		Node *argument = ParseExpression(parser, lexer, 0, arena);
-		array_add(&node->arguments, argument);
+		Append(&node->arguments, argument);
 	}
 
 	ExpectToken(parser, lexer, TokenKind_CloseParen);
@@ -1435,7 +1435,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 			}
 		}
 
-		array_add(&params, param);
+		Append(&params, param);
 	}
 
 	node->params = copy_into_slice(params, arena);
@@ -1530,7 +1530,7 @@ ParseMacroDefinition(Parser *parser,
 
 			ExpectToken(parser, lexer, TokenKind_Identifier); // eat the param name
 
-			array_add(&node->params, param);
+			Append(&node->params, param);
 		}
 
 		AdvanceToken(parser, lexer); // eat the ')'
@@ -1771,7 +1771,7 @@ ParseEmbedStatement(Parser *parser, Lexer *lexer,
 	string filePath = string_slice(parser->current.str, 1, -1);
 	ExpectToken(parser, lexer, TokenKind_String);
 
-	node->fileData = read_entire_file(filePath, heap_allocator());
+	node->fileData = read_entire_file(filePath, GetHeapAllocator());
 
 	if (!node->fileData)
 	{
@@ -1951,7 +1951,7 @@ ParseTopLevelStatement(Parser *parser, Lexer *lexer, Arena *arena)
 			if (!is_path_absolute(node->libPath))
 			{
 				string dir = strip_filename(lexer->fileName);
-				node->libPath = string_concat(dir, node->libPath, heap_allocator());
+				node->libPath = string_concat(dir, node->libPath, GetHeapAllocator());
 			}
 
 			ExpectToken(parser, lexer, TokenKind_String);

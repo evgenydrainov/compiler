@@ -35,8 +35,7 @@ struct ConstantsTable
 };
 
 inline Constant *
-LookupConstant(ConstantsTable *table,
-			   string name)
+LookupConstant(ConstantsTable *table, string name)
 {
 	for (auto &it : table->constants)
 	{
@@ -50,10 +49,9 @@ LookupConstant(ConstantsTable *table,
 }
 
 inline Constant *
-DeclareConstant(ConstantsTable *table,
-				string name)
+DeclareConstant(ConstantsTable *table, string name)
 {
-	Constant *result = array_add(&table->constants, {});
+	Constant *result = Append(&table->constants, {});
 	result->name = name;
 
 	return result;

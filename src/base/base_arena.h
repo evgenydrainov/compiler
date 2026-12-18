@@ -28,9 +28,7 @@ struct Arena
 extern Arena g_tempArena;
 
 inline void *
-push_size(Arena *arena,
-		  usize size,
-		  usize alignment = DEFAULT_ALIGNMENT)
+PushSize(Arena *arena, usize size, usize alignment = DEFAULT_ALIGNMENT)
 {
 	Assert(size <= arena->capacity);
 
@@ -56,17 +54,17 @@ push_size(Arena *arena,
 
 template <typename T>
 inline T *
-push_struct(Arena *arena)
+PushStruct(Arena *arena)
 {
-	T *result = (T *)push_size(arena, sizeof(T));
+	T *result = (T *)PushSize(arena, sizeof(T));
 	return result;
 }
 
 inline Arena
-push_arena(Arena *arena, usize capacity)
+PushArena(Arena *arena, usize capacity)
 {
 	Arena result = {};
-	result.data = (u8 *)push_size(arena, capacity);
+	result.data = (u8 *)PushSize(arena, capacity);
 	result.capacity = capacity;
 
 	return result;
@@ -74,42 +72,43 @@ push_arena(Arena *arena, usize capacity)
 
 template <typename T>
 inline slice<T>
-push_slice(Arena *arena, usize count)
+PushSlice(Arena *arena, usize count)
 {
 	slice<T> result = {};
-	result.data = (T *)push_size(arena, count*sizeof(T));
+	result.data = (T *)PushSize(arena, count*sizeof(T));
 	result.count = count;
 
 	return result;
 }
 
 inline bool
-is_last_allocation(Arena *arena, void *ptr, usize size)
+IsLastAllocation(Arena *arena, void *ptr, usize size)
 {
-	return (arena->data + arena->pos == (u8 *)ptr + size);
+	bool result = (arena->data + arena->pos == (u8 *)ptr + size);
+	return result;
 }
 
 inline void *
-resize_allocation(Arena *arena, void *ptr, usize old_size, usize new_size)
+ResizeAllocation(Arena *arena, void *ptr, usize oldSize, usize newSize)
 {
 	if (!ptr)
 	{
-		return push_size(arena, new_size);
+		return PushSize(arena, newSize);
 	}
 
-	if (new_size >= old_size)
+	if (newSize >= oldSize)
 	{
 		// grow
 
-		if (is_last_allocation(arena, ptr, old_size))
+		if (IsLastAllocation(arena, ptr, oldSize))
 		{
 			// fast path
 
-			usize grow_size = new_size - old_size;
+			usize growSize = newSize - oldSize;
 
 			// assert that reallocation will not happen in push_size()
-			Assert(arena->pos + grow_size <= arena->capacity);
-			push_size(arena, grow_size, 1);
+			Assert(arena->pos + growSize <= arena->capacity);
+			PushSize(arena, growSize, 1);
 
 			return ptr;
 		}
@@ -117,20 +116,20 @@ resize_allocation(Arena *arena, void *ptr, usize old_size, usize new_size)
 		{
 			// slow path - we have to make a new allocation and copy the data
 
-			void *new_ptr = push_size(arena, new_size);
-			memcpy(new_ptr, ptr, old_size);
-			return new_ptr;
+			void *newPtr = PushSize(arena, newSize);
+			memcpy(newPtr, ptr, oldSize);
+			return newPtr;
 		}
 	}
 	else
 	{
 		// shrink
 
-		if (is_last_allocation(arena, ptr, old_size))
+		if (IsLastAllocation(arena, ptr, oldSize))
 		{
-			usize shrink_size = old_size - new_size;
+			usize shrinkSize = oldSize - newSize;
 
-			arena->pos -= shrink_size;
+			arena->pos -= shrinkSize;
 
 			return ptr;
 		}
@@ -143,44 +142,50 @@ resize_allocation(Arena *arena, void *ptr, usize old_size, usize new_size)
 }
 
 inline void *
-arena_allocator_proc(AllocatorMode mode,
-					 usize size, usize alignment,
-					 void *old_memory, usize old_size,
-					 void *userdata)
+ArenaAllocatorProc(AllocatorMode mode, usize size, usize alignment,
+				   void *oldMemory, usize oldSize, void *userdata)
 {
+	void *result = nullptr;
+
 	Arena *arena = (Arena *)userdata;
 
 	switch (mode)
 	{
-	case AllocatorMode_Allocate:
-		return push_size(arena, size, alignment);
+		case AllocatorMode_Allocate:
+		{
+			result = PushSize(arena, size, alignment);
+		} break;
 
-	case AllocatorMode_Resize:
-		return resize_allocation(arena, old_memory, old_size, size);
+		case AllocatorMode_Resize:
+		{
+			result = ResizeAllocation(arena, oldMemory, oldSize, size);
+		} break;
 
-	case AllocatorMode_Free:
-		resize_allocation(arena, old_memory, old_size, 0);
-		return nullptr;
+		case AllocatorMode_Free:
+		{
+			ResizeAllocation(arena, oldMemory, oldSize, 0);
+		} break;
 	}
 
-	Assert(false);
-	return nullptr;
+	return result;
 }
 
 NO_STEP_INTO inline Allocator
-arena_allocator(Arena *arena)
+GetArenaAllocator(Arena *arena)
 {
-	return {arena_allocator_proc, arena};
+	Allocator result = {ArenaAllocatorProc, arena};
+	return result;
 }
 
 NO_STEP_INTO inline Allocator
-temp_allocator()
+GetTempAllocator()
 {
-	return {arena_allocator_proc, &g_tempArena};
+	Allocator result = {ArenaAllocatorProc, &g_tempArena};
+	return result;
 }
 
 inline void
-reset_temporary_storage()
+ResetTemporaryStorage()
 {
 #if CLEAR_TEMP_MEMORY_WHEN_RESETTING
 	memset(g_tempArena.data, 0xff, g_tempArena.capacity);

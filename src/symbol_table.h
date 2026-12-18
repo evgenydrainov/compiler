@@ -48,7 +48,7 @@ DeclareSymbol(SymbolTable *table,
 
 	table->maxStackSize = max(table->maxStackSize, table->stackSize);
 
-	Symbol *symbol = array_add(&table->symbols, {});
+	Symbol *symbol = Append(&table->symbols, {});
 	symbol->name = name;
 	symbol->stackOffset = table->stackSize;
 	symbol->type = type;

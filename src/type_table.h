@@ -26,7 +26,7 @@ LookupType(TypeTable *table,
 inline Type *
 DeclareType(TypeTable *table, string name)
 {
-	Type *type = array_add(&table->types, {});
+	Type *type = Append(&table->types, {});
 	type->name = name;
 
 	return type;

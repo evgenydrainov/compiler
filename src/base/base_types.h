@@ -27,21 +27,21 @@ typedef double f64;
 #define CONCATENATE(a, b) CONCATENATE_IMPL(a, b)
 
 inline usize
-kilobytes(usize N)
+Kilobytes(usize N)
 {
 	usize result = N<<10;
 	return result;
 }
 
 inline usize
-megabytes(usize N)
+Megabytes(usize N)
 {
 	usize result = N<<20;
 	return result;
 }
 
 inline usize
-gigabytes(usize N)
+Gigabytes(usize N)
 {
 	usize result = N<<30;
 	return result;
@@ -49,7 +49,7 @@ gigabytes(usize N)
 
 template <typename T, usize N>
 inline usize
-array_length(const T (&arr)[N])
+ArrayCount(const T (&arr)[N])
 {
 	return N;
 }

@@ -678,7 +678,7 @@ GetSymbolNameForFunction(string linkName, bool isForeign)
 	}
 	else
 	{
-		return string_format(temp_allocator(), "proc_%s", linkName);
+		return string_format(GetTempAllocator(), "proc_%s", linkName);
 	}
 }
 
@@ -1526,7 +1526,7 @@ GenerateStatement(Node *baseNode,
 		{
 			DeferNode *node = As<DeferNode>(baseNode);
 
-			array_add(&context->deferStack, node->what);
+			Append(&context->deferStack, node->what);
 		} break;
 
 		case NodeKind_Switch:

@@ -23,7 +23,7 @@ GetFullPathNameA(const char *lpFileName,
 inline string
 get_executable_filepath(Allocator allocator)
 {
-	char *buffer = (char *)mem_alloc(260, DEFAULT_ALIGNMENT, allocator);
+	char *buffer = (char *)MemAlloc(260, DEFAULT_ALIGNMENT, allocator);
 
 	u32 size = GetModuleFileNameA(nullptr, buffer, 260);
 	Assert(size != 0);
@@ -34,7 +34,7 @@ get_executable_filepath(Allocator allocator)
 inline string
 get_absolute_filepath(string relative_path, Allocator allocator)
 {
-	char *relative_path_cstr = to_cstring(relative_path, temp_allocator());
+	char *relative_path_cstr = to_cstring(relative_path, GetTempAllocator());
 
 	u32 absolute_path_size = GetFullPathNameA(relative_path_cstr, 0, nullptr, nullptr);
 	if (absolute_path_size == 0)
@@ -42,7 +42,7 @@ get_absolute_filepath(string relative_path, Allocator allocator)
 		return {};
 	}
 
-	char *absolute_path = (char *)mem_alloc(absolute_path_size, DEFAULT_ALIGNMENT, allocator);
+	char *absolute_path = (char *)MemAlloc(absolute_path_size, DEFAULT_ALIGNMENT, allocator);
 
 	u32 written = GetFullPathNameA(relative_path_cstr, absolute_path_size, absolute_path, nullptr);
 	if (!(written != 0 && written < absolute_path_size))
@@ -69,7 +69,7 @@ read_entire_file(char *filepath, Allocator allocator)
 		fseek(file, 0, SEEK_END);
 		usize filesize = ftell(file);
 
-		char *filedata = (char *)mem_alloc(filesize + 1, DEFAULT_ALIGNMENT, allocator);
+		char *filedata = (char *)MemAlloc(filesize + 1, DEFAULT_ALIGNMENT, allocator);
 		if (filedata)
 		{
 			fseek(file, 0, SEEK_SET);
@@ -89,7 +89,7 @@ read_entire_file(char *filepath, Allocator allocator)
 inline string
 read_entire_file(string filepath, Allocator allocator)
 {
-	char *cstr = to_cstring(filepath, temp_allocator());
+	char *cstr = to_cstring(filepath, GetTempAllocator());
 
 	return read_entire_file(cstr, allocator);
 }
@@ -107,7 +107,7 @@ template <typename... Args>
 inline void
 file_print(FILE *file, string format, Args... args)
 {
-	Allocator allocator = temp_allocator();
+	Allocator allocator = GetTempAllocator();
 
 	string_builder builder = {};
 	builder_init(&builder, allocator);

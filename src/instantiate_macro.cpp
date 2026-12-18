@@ -6,7 +6,7 @@ CopyBaseFields(Node *copyFrom, Arena *arena)
 {
 	Assert(copyFrom->kind == T::KIND);
 
-	T *node = push_struct<T>(arena);
+	T *node = PushStruct<T>(arena);
 
 	node->inferredType = copyFrom->inferredType;
 	node->location = copyFrom->location;
@@ -112,7 +112,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 						else
 						{
 							VarNode *result = MakeNode<VarNode>(node->location, arena);
-							result->name = string_format(arena_allocator(arena), "$arg_%d_%d", i, context->uniqueId);
+							result->name = string_format(GetArenaAllocator(arena), "$arg_%d_%d", i, context->uniqueId);
 
 							return result;
 						}
@@ -210,7 +210,7 @@ InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			for (usize i = 0; i < node->arguments.count; i++)
 			{
 				Node *argument = InstantiateMacro(node->arguments[i], context);
-				array_add(&result->arguments, argument);
+				Append(&result->arguments, argument);
 			}
 
 			return result;

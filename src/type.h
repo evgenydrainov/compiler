@@ -642,7 +642,7 @@ inline string
 TypeToString(Type type)
 {
 	string_builder builder = {};
-	builder_init(&builder, temp_allocator());
+	builder_init(&builder, GetTempAllocator());
 
 	WriteType(type, &builder);
 

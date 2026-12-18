@@ -11,10 +11,8 @@ enum AllocatorMode : u32
 	AllocatorMode_Free,
 };
 
-typedef void * (*AllocatorProc)(AllocatorMode mode,
-								usize size, usize alignment,
-								void *old_memory, usize old_size,
-								void *userdata);
+typedef void * (*AllocatorProc)(AllocatorMode mode, usize size, usize alignment,
+								void *oldMemory, usize oldSize, void *userdata);
 
 struct Allocator
 {
@@ -22,66 +20,70 @@ struct Allocator
 	void *userdata;
 };
 
-inline Allocator heap_allocator();
+inline Allocator GetHeapAllocator();
 
 inline void *
-mem_alloc(usize size, usize alignment,
-		  Allocator allocator)
+MemAlloc(usize size, usize alignment, Allocator allocator)
 {
 	if (!allocator.proc)
 	{
-		allocator = heap_allocator(); // default allocator
+		allocator = GetHeapAllocator(); // default allocator
 	}
-	return allocator.proc(AllocatorMode_Allocate, size, alignment, nullptr, 0, allocator.userdata);
+	void *result = allocator.proc(AllocatorMode_Allocate, size, alignment, nullptr, 0, allocator.userdata);
+	return result;
 }
 
 inline void *
-mem_resize(void *old_memory, usize old_size, usize new_size,
-		   Allocator allocator)
+MemResize(void *oldMemory, usize oldSize, usize newSize, Allocator allocator)
 {
 	if (!allocator.proc)
 	{
-		allocator = heap_allocator(); // default allocator
+		allocator = GetHeapAllocator(); // default allocator
 	}
-	return allocator.proc(AllocatorMode_Resize, new_size, 0, old_memory, old_size, allocator.userdata);
+	void *result = allocator.proc(AllocatorMode_Resize, newSize, 0, oldMemory, oldSize, allocator.userdata);
+	return result;
 }
 
 inline void
-mem_free(void *old_memory, usize old_size,
-		 Allocator allocator)
+MemFree(void *oldMemory, usize oldSize, Allocator allocator)
 {
 	if (!allocator.proc)
 	{
-		allocator = heap_allocator(); // default allocator
+		allocator = GetHeapAllocator(); // default allocator
 	}
-	allocator.proc(AllocatorMode_Free, 0, 0, old_memory, old_size, allocator.userdata);
+	allocator.proc(AllocatorMode_Free, 0, 0, oldMemory, oldSize, allocator.userdata);
 }
 
 inline void *
-heap_allocator_proc(AllocatorMode mode,
-					usize size, usize alignment,
-					void *old_memory, usize old_size,
-					void *userdata)
+HeapAllocatorProc(AllocatorMode mode, usize size, usize alignment,
+				  void *oldMemory, usize oldSize, void *userdata)
 {
+	void *result = nullptr;
+
 	switch (mode)
 	{
-	case AllocatorMode_Allocate:
-		return malloc(size);
+		case AllocatorMode_Allocate:
+		{
+			result = malloc(size);
+		} break;
 
-	case AllocatorMode_Resize:
-		return realloc(old_memory, size);
+		case AllocatorMode_Resize:
+		{
+			result = realloc(oldMemory, size);
+		} break;
 
-	case AllocatorMode_Free:
-		free(old_memory);
-		return nullptr;
+		case AllocatorMode_Free:
+		{
+			free(oldMemory);
+		} break;
 	}
 
-	Assert(false);
-	return nullptr;
+	return result;
 }
 
 NO_STEP_INTO inline Allocator
-heap_allocator()
+GetHeapAllocator()
 {
-	return {heap_allocator_proc, nullptr};
+	Allocator result = {HeapAllocatorProc, nullptr};
+	return result;
 }

@@ -40,13 +40,13 @@ struct ProfileScope
 		record->fileName = fileName;
 		record->line = line;
 		record->functionName = functionName;
-		record->cycleCount -= get_performance_counter();
+		record->cycleCount -= GetTicks();
 		record->callDepth = g_profiler.callDepth++;
 	}
 
 	~ProfileScope()
 	{
-		record->cycleCount += get_performance_counter();
+		record->cycleCount += GetTicks();
 		g_profiler.callDepth--;
 	}
 };

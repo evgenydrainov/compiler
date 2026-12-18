@@ -602,13 +602,13 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 
 				string operatorName = GetBinaryOpNameForOperator(node->op);
 
-				string funcName = string_format(arena_allocator(context->arena), "__%s_%s_%s",
+				string funcName = string_format(GetArenaAllocator(context->arena), "__%s_%s_%s",
 												operatorName, lhsName, rhsName);
 
 				CallNode *newNode = MakeNode<CallNode>(node->location, context->arena);
 				newNode->callee = MakeVarNode(node->location, funcName, context->arena);
-				array_add(&newNode->arguments, node->lhs);
-				array_add(&newNode->arguments, node->rhs);
+				Append(&newNode->arguments, node->lhs);
+				Append(&newNode->arguments, node->rhs);
 
 				ProxyNode *proxyNode = ReinterpretNode<ProxyNode>(node);
 				proxyNode->proxy = newNode;
@@ -776,7 +776,7 @@ AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 			literal.value = node->value;
 			literal.uniqueLabelId = node->uniqueId;
 
-			array_add(&context->stringLiterals, literal);
+			Append(&context->stringLiterals, literal);
 		} break;
 
 		case NodeKind_CString:
@@ -792,7 +792,7 @@ AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 			literal.value = node->value;
 			literal.uniqueLabelId = node->uniqueId;
 
-			array_add(&context->cstringLiterals, literal);
+			Append(&context->cstringLiterals, literal);
 		} break;
 
 		case NodeKind_BoolLiteral:
@@ -1013,7 +1013,7 @@ AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 				{
 					for (int i = 0; i < node->arguments.count; i++)
 					{
-						string name = string_format(arena_allocator(context->arena), "$arg_%d_%d", i, instContext.uniqueId);
+						string name = string_format(GetArenaAllocator(context->arena), "$arg_%d_%d", i, instContext.uniqueId);
 
 						VarDeclNode *varDecl = MakeNode<VarDeclNode>(node->location, context->arena);
 						varDecl->name = name;
@@ -1068,7 +1068,7 @@ AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
 					if (node->signature->params[paramIndex].defaultValue)
 					{
 						Node *argument = CopyAST(node->signature->params[paramIndex].defaultValue, context->arena);
-						array_add(&node->arguments, argument);
+						Append(&node->arguments, argument);
 					}
 				}
 			}
@@ -2191,12 +2191,12 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				Function *function = DeclareFunction(context->funcTable, node->name);
 				function->linkName = node->linkName;
 
-				function->info = push_struct<ProcInfo>(arena);
+				function->info = PushStruct<ProcInfo>(arena);
 				function->info->returnType = node->returnType;
 				function->info->isVariadic = node->isVariadic;
 				function->info->isForeign = node->isForeign;
 				function->info->isCoroutine = node->isCoroutine;
-				function->info->params = push_slice<ParamInfo>(arena, node->params.count);
+				function->info->params = PushSlice<ParamInfo>(arena, node->params.count);
 
 				for (usize i = 0; i < node->params.count; i++)
 				{
@@ -2223,7 +2223,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			Type *type = LookupType(context->typeTable, node->name);
 			Assert(type);
 
-			type->structInfo = push_struct<StructInfo>(arena);
+			type->structInfo = PushStruct<StructInfo>(arena);
 			type->structInfo->name = node->name;
 
 			int offset = 0;
@@ -2261,7 +2261,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				}
 
 				{
-					auto *fieldInfo = push_struct<StructField>(arena);
+					auto *fieldInfo = PushStruct<StructField>(arena);
 					fieldInfo->name = field->name;
 					fieldInfo->type = field->type;
 					fieldInfo->offset = offset;
@@ -2277,7 +2277,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 						{
 							if (!FindField(type->structInfo, importField->name))
 							{
-								auto *fieldInfo = push_struct<StructField>(arena);
+								auto *fieldInfo = PushStruct<StructField>(arena);
 								fieldInfo->name = importField->name;
 								fieldInfo->type = importField->type;
 								fieldInfo->offset = offset + importField->offset;
@@ -2333,11 +2333,11 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			Type *type = LookupType(context->typeTable, node->name);
 			Assert(type);
 
-			type->enumInfo = push_struct<EnumInfo>(arena);
+			type->enumInfo = PushStruct<EnumInfo>(arena);
 			type->enumInfo->name = node->name;
 			type->enumInfo->underlyingType = node->underlyingType;
 			// TODO: maybe allocate from somewhere else since node->enumerators.count can be large
-			type->enumInfo->enumerators = push_slice<EnumeratorInfo>(arena, node->enumerators.count);
+			type->enumInfo->enumerators = PushSlice<EnumeratorInfo>(arena, node->enumerators.count);
 
 			i64 enumeratorValue = 0;
 
@@ -2526,8 +2526,8 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 
 			switch (node->optionKind)
 			{
-				case CompileOptionKind_link_library:        {array_add(&context->options->libraries, node->libPath);      } break;
-				case CompileOptionKind_link_system_library: {array_add(&context->options->systemLibraries, node->libPath);} break;
+				case CompileOptionKind_link_library:        {Append(&context->options->libraries, node->libPath);      } break;
+				case CompileOptionKind_link_system_library: {Append(&context->options->systemLibraries, node->libPath);} break;
 				case CompileOptionKind_use_vendor_lld:      {context->options->useVendorLld = true;                       } break;
 				case CompileOptionKind_subsystem_console:   {context->options->subsystem = Subsystem_Console;             } break;
 				case CompileOptionKind_subsystem_windows:   {context->options->subsystem = Subsystem_Windows;             } break;

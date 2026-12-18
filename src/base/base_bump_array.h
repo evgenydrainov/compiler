@@ -28,7 +28,7 @@ struct bump_array
 
 template <typename T>
 inline T *
-array_add(bump_array<T> *array, const IDENTITY(T) &value)
+Append(bump_array<T> *array, const IDENTITY(T) &value)
 {
 	Assert(array->count < array->capacity);
 

@@ -37,7 +37,7 @@ LookupFunction(FunctionTable *table,
 inline Function *
 DeclareFunction(FunctionTable *table, string name)
 {
-	Function *function = array_add(&table->functions, {});
+	Function *function = Append(&table->functions, {});
 	function->name = name;
 	function->frameSize = -1;
 

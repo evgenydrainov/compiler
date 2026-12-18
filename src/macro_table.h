@@ -16,8 +16,7 @@ struct MacroTable
 };
 
 inline Macro *
-LookupMacro(MacroTable *table,
-			string name)
+LookupMacro(MacroTable *table, string name)
 {
 	for (auto &it : table->macros)
 	{
@@ -33,7 +32,7 @@ LookupMacro(MacroTable *table,
 inline Macro *
 DeclareMacro(MacroTable *table, string name)
 {
-	Macro *result = array_add(&table->macros, {});
+	Macro *result = Append(&table->macros, {});
 	result->name = name;
 
 	return result;

@@ -26,7 +26,7 @@ create_process(slice<string> commandLine, subprocess_s *out_process)
 	*out_process = {};
 
 	dynamic_array<char> commandLineCombined = {};
-	commandLineCombined.allocator = temp_allocator();
+	commandLineCombined.allocator = GetTempAllocator();
 
 	for (string arg : commandLine)
 	{
@@ -34,20 +34,20 @@ create_process(slice<string> commandLine, subprocess_s *out_process)
 
 		if (needQuote)
 		{
-			array_add(&commandLineCombined, '"');
+			Append(&commandLineCombined, '"');
 		}
 
 		array_add_many(&commandLineCombined, arg);
 
 		if (needQuote)
 		{
-			array_add(&commandLineCombined, '"');
+			Append(&commandLineCombined, '"');
 		}
 
-		array_add(&commandLineCombined, ' ');
+		Append(&commandLineCombined, ' ');
 	}
 
-	array_add(&commandLineCombined, 0);
+	Append(&commandLineCombined, 0);
 
 	subprocess_startup_info_s startInfo = { sizeof(startInfo) };
 	subprocess_subprocess_information_s processInfo;

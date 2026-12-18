@@ -744,7 +744,7 @@ IncludeFile(Lexer *lexer,
 		return ErrorToken(lexer, "#include nesting too deep (circular include?)", location);
 	}
 
-	string fileData = read_entire_file(filePath, heap_allocator());
+	string fileData = read_entire_file(filePath, GetHeapAllocator());
 	if (!fileData)
 	{
 		return ErrorToken(lexer, "cannot open included file", location);
@@ -756,7 +756,7 @@ IncludeFile(Lexer *lexer,
 	frame.fileName = lexer->fileName;
 	frame.lineStart = lexer->lineStart;
 
-	array_add(&lexer->includeStack, frame);
+	Append(&lexer->includeStack, frame);
 
 	lexer->current = fileData.data;
 	lexer->line = 1;
@@ -961,7 +961,7 @@ GetToken(Lexer *lexer)
 
 		string filePath = string_slice(filePathToken.str, 1, -1);
 		string searchDir = strip_filename(lexer->fileName);
-		string fullFilePath = string_concat(searchDir, filePath, heap_allocator());
+		string fullFilePath = string_concat(searchDir, filePath, GetHeapAllocator());
 
 		return IncludeFile(lexer, location, fullFilePath);
 	}
@@ -986,7 +986,7 @@ GetToken(Lexer *lexer)
 		Token filePathToken = ParseString(lexer, {});
 
 		string filePath = string_slice(filePathToken.str, 1, -1);
-		string fullFilePath = string_concat(lexer->context->modulesDir, filePath, heap_allocator());
+		string fullFilePath = string_concat(lexer->context->modulesDir, filePath, GetHeapAllocator());
 
 		return IncludeFile(lexer, location, fullFilePath);
 	}

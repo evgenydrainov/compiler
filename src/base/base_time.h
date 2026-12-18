@@ -14,7 +14,7 @@ QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency);
 }
 
 inline u64
-get_performance_counter()
+GetTicks()
 {
 	u64 result;
 	QueryPerformanceCounter((LARGE_INTEGER *)&result);
@@ -22,7 +22,7 @@ get_performance_counter()
 }
 
 inline u64
-get_performance_frequency()
+GetTicksFrequency()
 {
 	u64 result;
 	QueryPerformanceFrequency((LARGE_INTEGER *)&result);

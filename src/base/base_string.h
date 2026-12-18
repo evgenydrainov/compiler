@@ -131,7 +131,7 @@ string_concat(string a, string b, Allocator allocator)
 {
 	string result = {};
 	result.count = a.count + b.count;
-	result.data = (char *)mem_alloc(result.count, DEFAULT_ALIGNMENT, allocator);
+	result.data = (char *)MemAlloc(result.count, DEFAULT_ALIGNMENT, allocator);
 
 	memcpy(result.data, a.data, a.count);
 
@@ -143,7 +143,7 @@ string_concat(string a, string b, Allocator allocator)
 inline char *
 to_cstring(string str, Allocator allocator)
 {
-	char *result = (char *)mem_alloc(str.count + 1, DEFAULT_ALIGNMENT, allocator);
+	char *result = (char *)MemAlloc(str.count + 1, DEFAULT_ALIGNMENT, allocator);
 	memcpy(result, str.data, str.count);
 	result[str.count] = 0;
 

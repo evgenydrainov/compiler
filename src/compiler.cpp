@@ -25,9 +25,9 @@ FindNasm(CompileOptions *options)
 {
 	PROFILE_FUNCTION();
 
-	string nasmPath = string_format(temp_allocator(), "%svendor\\nasm\\nasm.exe", options->compilerInstallDir);
+	string nasmPath = string_format(GetTempAllocator(), "%svendor\\nasm\\nasm.exe", options->compilerInstallDir);
 
-	char *cstr = to_cstring(nasmPath, temp_allocator());
+	char *cstr = to_cstring(nasmPath, GetTempAllocator());
 
 	if (_access(cstr, 0) == 0)
 	{
@@ -43,9 +43,9 @@ FindLLDLink(CompileOptions *options)
 {
 	PROFILE_FUNCTION();
 
-	string lldPath = string_format(temp_allocator(), "%svendor\\LLVM\\lld-link.exe", options->compilerInstallDir);
+	string lldPath = string_format(GetTempAllocator(), "%svendor\\LLVM\\lld-link.exe", options->compilerInstallDir);
 
-	char *cstr = to_cstring(lldPath, temp_allocator());
+	char *cstr = to_cstring(lldPath, GetTempAllocator());
 
 	if (_access(cstr, 0) == 0)
 	{
@@ -127,19 +127,19 @@ Compile(CompileOptions *options)
 {
 	PROFILE_FUNCTION();
 
-	options->compilerInstallDir = get_executable_dir(heap_allocator());
+	options->compilerInstallDir = get_executable_dir(GetHeapAllocator());
 
 	LexerContext lexerContext = {};
 	lexerContext.compilerInstallDir = options->compilerInstallDir;
-	lexerContext.modulesDir = string_concat(options->compilerInstallDir, "modules/", heap_allocator());
+	lexerContext.modulesDir = string_concat(options->compilerInstallDir, "modules/", GetHeapAllocator());
 
 	Lexer lexer = {};
 	lexer.context = &lexerContext;
 
 	{
-		string builtinFilePath = string_concat(options->compilerInstallDir, "modules/builtin/builtin.lang", heap_allocator());
+		string builtinFilePath = string_concat(options->compilerInstallDir, "modules/builtin/builtin.lang", GetHeapAllocator());
 
-		string builtinFileSrc = read_entire_file(builtinFilePath, heap_allocator());
+		string builtinFileSrc = read_entire_file(builtinFilePath, GetHeapAllocator());
 		if (!builtinFileSrc)
 		{
 			file_print(stderr, "cannot open file '%s' for reading\n", builtinFilePath);
@@ -153,7 +153,7 @@ Compile(CompileOptions *options)
 	}
 
 	{
-		string sourceCode = read_entire_file(options->inputFilePath, heap_allocator());
+		string sourceCode = read_entire_file(options->inputFilePath, GetHeapAllocator());
 		if (!sourceCode)
 		{
 			file_print(stderr, "cannot open file '%s' for reading\n", options->inputFilePath);
@@ -166,11 +166,11 @@ Compile(CompileOptions *options)
 		frame.fileName = options->inputFilePath;
 		frame.lineStart = frame.current;
 
-		array_add(&lexer.includeStack, frame);
+		Append(&lexer.includeStack, frame);
 	}
 
 	Arena arena = {};
-	arena.capacity = megabytes(4);
+	arena.capacity = Megabytes(4);
 	arena.data = (u8 *)malloc(arena.capacity);
 
 	Parser parser = {};
@@ -178,7 +178,7 @@ Compile(CompileOptions *options)
 
 	Node *program = ParseProgram(&parser, &lexer, &arena);
 
-	reset_temporary_storage();
+	ResetTemporaryStorage();
 
 	if (!program
 		|| parser.hadError)
@@ -191,14 +191,14 @@ Compile(CompileOptions *options)
 	semanticContext.options = options;
 	SemanticPass(program, &semanticContext, &arena);
 
-	reset_temporary_storage();
+	ResetTemporaryStorage();
 
 	if (options->printCode)
 	{
 		PrintContext context = {};
 		PrintProgram(&context, program);
 
-		reset_temporary_storage();
+		ResetTemporaryStorage();
 	}
 
 	if (semanticContext.hadError)
@@ -210,11 +210,11 @@ Compile(CompileOptions *options)
 	codegenContext.cstringLiterals = semanticContext.cstringLiterals;
 	codegenContext.stringLiterals = semanticContext.stringLiterals;
 
-	string asmFilePath = string_concat(options->outputFilePathNoExt, ".asm", heap_allocator());
-	string objFilePath = string_concat(options->outputFilePathNoExt, ".obj", heap_allocator());
+	string asmFilePath = string_concat(options->outputFilePathNoExt, ".asm", GetHeapAllocator());
+	string objFilePath = string_concat(options->outputFilePathNoExt, ".obj", GetHeapAllocator());
 
 	{
-		char *asmFilePathCStr = to_cstring(asmFilePath, temp_allocator());
+		char *asmFilePathCStr = to_cstring(asmFilePath, GetTempAllocator());
 
 		FILE *out;
 		fopen_s(&out, asmFilePathCStr, "wb");
@@ -228,7 +228,7 @@ Compile(CompileOptions *options)
 		codegenContext.out = out;
 		Generate_x86_64(program, &codegenContext);
 
-		reset_temporary_storage();
+		ResetTemporaryStorage();
 
 		fclose(out);
 	}
@@ -239,20 +239,20 @@ Compile(CompileOptions *options)
 		PROFILE_SCOPE("nasm.exe");
 
 		dynamic_array<string> commandLine = {};
-		commandLine.allocator = temp_allocator();
+		commandLine.allocator = GetTempAllocator();
 
-		array_add(&commandLine, nasmPath);
+		Append(&commandLine, nasmPath);
 
 		if (options->generateDebugInfo)
 		{
-			array_add(&commandLine, "-g");
+			Append(&commandLine, "-g");
 		}
 
-		array_add(&commandLine, "-f");
-		array_add(&commandLine, "win64");
-		array_add(&commandLine, "-o");
-		array_add(&commandLine, objFilePath);
-		array_add(&commandLine, asmFilePath);
+		Append(&commandLine, "-f");
+		Append(&commandLine, "win64");
+		Append(&commandLine, "-o");
+		Append(&commandLine, objFilePath);
+		Append(&commandLine, asmFilePath);
 
 		if (CompilerRunProcess(options, commandLine) != 0)
 		{
@@ -267,29 +267,29 @@ Compile(CompileOptions *options)
 		PROFILE_SCOPE("lld-link.exe");
 
 		dynamic_array<string> commandLine = {};
-		commandLine.allocator = temp_allocator();
+		commandLine.allocator = GetTempAllocator();
 
-		array_add(&commandLine, lldExePath);
+		Append(&commandLine, lldExePath);
 
 		if (options->generateDebugInfo)
 		{
-			array_add(&commandLine, "/DEBUG");
+			Append(&commandLine, "/DEBUG");
 		}
 
-		array_add(&commandLine, "/OPT:REF");
-		array_add(&commandLine, "/OPT:ICF");
+		Append(&commandLine, "/OPT:REF");
+		Append(&commandLine, "/OPT:ICF");
 
 		switch (options->subsystem)
 		{
-			case Subsystem_Console: {array_add(&commandLine, "/SUBSYSTEM:CONSOLE");} break;
-			case Subsystem_Windows: {array_add(&commandLine, "/SUBSYSTEM:WINDOWS");} break;
+			case Subsystem_Console: {Append(&commandLine, "/SUBSYSTEM:CONSOLE");} break;
+			case Subsystem_Windows: {Append(&commandLine, "/SUBSYSTEM:WINDOWS");} break;
 		}
 
-		array_add(&commandLine, objFilePath);
+		Append(&commandLine, objFilePath);
 
 		for (string lib : options->libraries)
 		{
-			array_add(&commandLine, lib);
+			Append(&commandLine, lib);
 		}
 
 		if (CompilerRunProcess(options, commandLine) != 0)
@@ -303,57 +303,57 @@ Compile(CompileOptions *options)
 
 		PROFILE_SCOPE("link.exe");
 
-		string linkExePath    = string_format(temp_allocator(), "\"%s\\link.exe\"", res.vs_exe_path_a);
-		string vsLibpathArg   = string_format(temp_allocator(), "/LIBPATH:\"%s\"",  res.vs_library_path_a);
-		string ucrtLibpathArg = string_format(temp_allocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_ucrt_library_path_a);
-		string umLibpathArg   = string_format(temp_allocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_um_library_path_a);
+		string linkExePath    = string_format(GetTempAllocator(), "\"%s\\link.exe\"", res.vs_exe_path_a);
+		string vsLibpathArg   = string_format(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.vs_library_path_a);
+		string ucrtLibpathArg = string_format(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_ucrt_library_path_a);
+		string umLibpathArg   = string_format(GetTempAllocator(), "/LIBPATH:\"%s\"",  res.windows_sdk_um_library_path_a);
 
 		dynamic_array<string> commandLine = {};
-		commandLine.allocator = temp_allocator();
+		commandLine.allocator = GetTempAllocator();
 
-		array_add(&commandLine, linkExePath);
-		array_add(&commandLine, "/NOLOGO");
+		Append(&commandLine, linkExePath);
+		Append(&commandLine, "/NOLOGO");
 
 		if (options->generateDebugInfo)
 		{
-			array_add(&commandLine, "/DEBUG");
+			Append(&commandLine, "/DEBUG");
 		}
 
-		array_add(&commandLine, "/INCREMENTAL:NO");
-		array_add(&commandLine, "/OPT:REF");
-		array_add(&commandLine, "/OPT:ICF");
+		Append(&commandLine, "/INCREMENTAL:NO");
+		Append(&commandLine, "/OPT:REF");
+		Append(&commandLine, "/OPT:ICF");
 		
 		switch (options->subsystem)
 		{
-			case Subsystem_Console: {array_add(&commandLine, "/SUBSYSTEM:CONSOLE");} break;
-			case Subsystem_Windows: {array_add(&commandLine, "/SUBSYSTEM:WINDOWS");} break;
+			case Subsystem_Console: {Append(&commandLine, "/SUBSYSTEM:CONSOLE");} break;
+			case Subsystem_Windows: {Append(&commandLine, "/SUBSYSTEM:WINDOWS");} break;
 		}
 
-		array_add(&commandLine, objFilePath);
+		Append(&commandLine, objFilePath);
 
 		for (string lib : options->libraries)
 		{
-			array_add(&commandLine, lib);
+			Append(&commandLine, lib);
 		}
 
 		for (string lib : options->systemLibraries)
 		{
-			array_add(&commandLine, lib);
+			Append(&commandLine, lib);
 		}
 
 		if (options->vcruntimeType == VCRuntimeType_Static)
 		{
-			array_add(&commandLine, "libcmt.lib");
+			Append(&commandLine, "libcmt.lib");
 		}
 		else if (options->vcruntimeType == VCRuntimeType_Dynamic)
 		{
-			array_add(&commandLine, "msvcrt.lib");
-			array_add(&commandLine, "legacy_stdio_definitions.lib");
+			Append(&commandLine, "msvcrt.lib");
+			Append(&commandLine, "legacy_stdio_definitions.lib");
 		}
 
-		array_add(&commandLine, vsLibpathArg);
-		array_add(&commandLine, ucrtLibpathArg);
-		array_add(&commandLine, umLibpathArg);
+		Append(&commandLine, vsLibpathArg);
+		Append(&commandLine, ucrtLibpathArg);
+		Append(&commandLine, umLibpathArg);
 
 		if (CompilerRunProcess(options, commandLine) != 0)
 		{
@@ -369,7 +369,7 @@ Compile(CompileOptions *options)
 		PrintArenaUsage(&g_tempArena);
 	}
 
-	reset_temporary_storage();
+	ResetTemporaryStorage();
 
 	return CompileResult_Success;
 }

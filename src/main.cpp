@@ -18,7 +18,7 @@ void AssertionHandler(char *file, int line, char *condition, char *message)
 
 int main(int argc, char *argv[])
 {
-	g_tempArena.capacity = megabytes(1);
+	g_tempArena.capacity = Megabytes(1);
 	g_tempArena.data = (u8 *)malloc(g_tempArena.capacity);
 
 	CompileOptions options = {};
@@ -32,7 +32,7 @@ int main(int argc, char *argv[])
 
 		if (readOutputFilePath)
 		{
-			string outputFilePath = get_absolute_filepath(arg, heap_allocator());
+			string outputFilePath = get_absolute_filepath(arg, GetHeapAllocator());
 			options.outputFilePathNoExt = strip_extension(outputFilePath);
 
 			readOutputFilePath = false;
@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
 		}
 		else
 		{
-			options.inputFilePath = get_absolute_filepath(arg, heap_allocator());
+			options.inputFilePath = get_absolute_filepath(arg, GetHeapAllocator());
 		}
 	}
 
@@ -105,7 +105,7 @@ int main(int argc, char *argv[])
 	CompileResult result = Compile(&options);
 
 #if ENABLE_PROFILER
-	Assert(g_profiler.numRecords <= array_length(g_profiler.records));
+	Assert(g_profiler.numRecords <= ArrayCount(g_profiler.records));
 
 	if (options.showProfileTimings)
 	{
@@ -114,7 +114,7 @@ int main(int argc, char *argv[])
 		for (int i = 0; i < g_profiler.numRecords; i++)
 		{
 			TimeRecord *it = &g_profiler.records[i];
-			f64 milliseconds = it->cycleCount * 1000.0 / (f64)get_performance_frequency();
+			f64 milliseconds = it->cycleCount * 1000.0 / (f64)GetTicksFrequency();
 			printf("[PERF] ");
 			for (int j = 0; j < it->callDepth+1; j++)
 			{
