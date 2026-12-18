@@ -46,3 +46,18 @@ main :: proc() -> int
 }
 
 forbid defer in switch cases that have #fallthrough
+
+fix this test:
+
+main :: proc() -> i64
+{
+	backing: [4]i64;
+
+	s: []i64;
+	s.data  = &backing[0];
+	s.count = 4;
+
+	array_add(&s, 5); // should not compile, s is not a dynamic array
+
+	return s.count;
+}

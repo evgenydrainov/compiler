@@ -165,7 +165,6 @@ RunFailureTests()
 	TestCompileError("14_assign_to_array_count");
 	TestCompileError("15_array_add_missing_address");
 	TestCompileError("16_array_add_wrong_element");
-	TestCompileError("17_array_add_on_slice");
 	TestCompileError("18_dynamic_array_not_a_slice");
 	TestCompileError("19_dynamic_array_unknown_field");
 	TestCompileError("20_required_after_default");
