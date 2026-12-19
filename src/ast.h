@@ -467,6 +467,7 @@ struct SizeofNode : public Node
 	static constexpr NodeKind KIND = NodeKind_Sizeof;
 
 	Node *what;
+	Type type;
 };
 
 struct MacroDeclNode : public Node

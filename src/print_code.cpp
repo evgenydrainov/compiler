@@ -431,6 +431,22 @@ PrintStatement(PrintContext *context, Node *_node)
 			PrintStatement(context, node->what);
 		} break;
 
+		case NodeKind_StaticAssert:
+		{
+			StaticAssertNode *node = As<StaticAssertNode>(_node);
+
+			Print(context, "#assert(");
+
+			PrintExpression(context, node->what);
+
+			if (node->message)
+			{
+				Print(context, ", %s", node->message);
+			}
+
+			PrintLn(context, ");");
+		} break;
+
 		default:
 		{
 			PrintExpression(context, _node);

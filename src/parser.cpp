@@ -111,8 +111,7 @@ ExpectToken(Parser *parser, Lexer *lexer, TokenKind kind)
 			}
 			else
 			{
-				ErrorAtCurrent(parser,
-							   "expected '%s', but got '%s'",
+				ErrorAtCurrent(parser, "expected '%s', but got '%s'",
 							   GetTokenKindName(kind),
 							   GetTokenKindName(parser->current.kind));
 			}
@@ -409,6 +408,22 @@ ParseCallArguments(Parser *parser, Lexer *lexer,
 	ExpectToken(parser, lexer, TokenKind_CloseParen);
 }
 
+internal void
+ExpectIdentifier(Parser *parser, Lexer *lexer, string identifier)
+{
+	if (parser->current.kind == TokenKind_Identifier
+		&& parser->current.str == identifier)
+	{
+		AdvanceToken(parser, lexer);
+	}
+	else
+	{
+		ErrorAtCurrent(parser, "expected '%s', but got '%s'",
+					   identifier,
+					   GetTokenKindName(parser->current.kind));
+	}
+}
+
 internal Node *
 ParseAtom(Parser *parser, Lexer *lexer, Arena *arena);
 
@@ -492,7 +507,17 @@ ParseAtom_Inner(Parser *parser, Lexer *lexer, Arena *arena)
 
 		ExpectToken(parser, lexer, TokenKind_OpenParen);
 
-		node->what = ParseExpression(parser, lexer, 0, arena);
+		if (parser->current.kind == TokenKind_Hash)
+		{
+			ExpectToken(parser, lexer, TokenKind_Hash);
+			ExpectIdentifier(parser, lexer, "type");
+
+			node->type = ParseType(parser, lexer, arena);
+		}
+		else
+		{
+			node->what = ParseExpression(parser, lexer, 0, arena);
+		}
 
 		ExpectToken(parser, lexer, TokenKind_CloseParen);
 

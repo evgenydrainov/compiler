@@ -801,9 +801,22 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 		{
 			SizeofNode *node = As<SizeofNode>(baseNode);
 
-			AnalyzeExpression(node->what, context);
+			int size = 0;
 
-			int size = SizeOfType(node->what->inferredType);
+			if (node->what)
+			{
+				Assert(node->type.kind == TypeKind_Unknown);
+
+				AnalyzeExpression(node->what, context);
+				size = SizeOfType(node->what->inferredType);
+			}
+			else
+			{
+				Assert(node->type.kind != TypeKind_Unknown);
+
+				ResolveType(&node->type, context, node);
+				size = SizeOfType(node->type);
+			}
 
 			Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
 			newNode->inferredType.kind = TypeKind_Int64;
