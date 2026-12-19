@@ -1093,6 +1093,8 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 				ResolveType(&node->signature->params[i].type, context, node);
 			}
 
+			ResolveType(&node->signature->returnType, context, node);
+
 			for (usize i = 0;
 				 i < node->arguments.count;
 				 i++)
@@ -1137,8 +1139,6 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 					}
 				}
 			}
-
-			ResolveType(&node->signature->returnType, context, node);
 
 			node->inferredType = node->signature->returnType;
 
