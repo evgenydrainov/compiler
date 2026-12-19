@@ -2,7 +2,7 @@ ScoreFile :: struct
 {
 	scores: [LEADERBOARD_SIZE]int;
 	names: [LEADERBOARD_SIZE][NAME_CAPACITY]u8;
-};
+}
 
 leaderboard_load :: proc(board: *Leaderboard) -> bool
 {

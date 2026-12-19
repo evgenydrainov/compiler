@@ -6,7 +6,7 @@ mco_state :: enum i32 {
 	NORMAL;     /* The coroutine is active but not running (that is, it has resumed another coroutine). */
 	RUNNING;    /* The coroutine is active and running. */
 	SUSPENDED;  /* The coroutine is suspended (in a call to yield, or it has not started running yet). */
-};
+}
 
 /* Coroutine result codes. */
 mco_result :: enum i32 {
@@ -23,7 +23,7 @@ mco_result :: enum i32 {
 	INVALID_ARGUMENTS;
 	INVALID_OPERATION;
 	STACK_OVERFLOW;
-};
+}
 
 /* Coroutine structure. */
 mco_coro :: struct {
@@ -44,7 +44,7 @@ mco_coro :: struct {
 	tsan_prev_fiber : *void; /* Used by thread sanitizer. */
 	tsan_fiber      : *void; /* Used by thread sanitizer. */
 	magic_number    : size_t; /* Used to check stack overflow. */
-};
+}
 
 /* Structure used to initialize a coroutine. */
 mco_desc :: struct {
@@ -58,7 +58,7 @@ mco_desc :: struct {
 	/* These must be initialized only through `mco_init_desc`. */
 	coro_size      : size_t;        /* Coroutine structure size. */
 	stack_size     : size_t;        /* Coroutine stack size. */
-};
+}
 
 /* Coroutine functions. */
 mco_desc_init     :: proc(func: proc(co: *mco_coro), stack_size: size_t) -> mco_desc   #foreign; /* Initialize description of a coroutine. When stack size is 0 then MCO_DEFAULT_STACK_SIZE is used. */

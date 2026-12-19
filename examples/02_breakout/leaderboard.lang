@@ -8,7 +8,7 @@ Leaderboard :: struct
 
 	name: [NAME_CAPACITY]u8;
 	name_length: int;
-};
+}
 
 leaderboard_submit :: proc(board: *Leaderboard, score: int)
 {

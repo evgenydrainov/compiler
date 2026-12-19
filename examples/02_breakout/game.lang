@@ -10,7 +10,7 @@ GameState :: enum
 	world;
 	name_entry;
 	leaderboard;
-};
+}
 
 Game :: struct
 {
@@ -18,7 +18,7 @@ Game :: struct
 	title: Title;
 	world: World;
 	board: Leaderboard;
-};
+}
 
 game_update :: proc(game: *Game, delta: f32)
 {

@@ -14,7 +14,7 @@ Entity :: struct
 
 	co: Coroutine;
 	co_frame: [128]u8;
-};
+}
 
 self :: macro cast(*Entity)co.userdata;
 
@@ -38,7 +38,7 @@ World :: struct
 	player: Entity;
 
 	boss: Entity;
-};
+}
 
 world_init :: proc(world: *World)
 {

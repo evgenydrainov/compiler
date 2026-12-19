@@ -7,7 +7,7 @@ Coroutine :: struct
 	frame: *void;
 	func: Coroutine_Proc;
 	userdata: *void;
-};
+}
 
 coroutine_init :: proc(co: *Coroutine, func: Coroutine_Proc)
 {

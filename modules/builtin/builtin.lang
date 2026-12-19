@@ -10,7 +10,7 @@ string :: struct
 {
 	data: *u8;
 	count: int;
-};
+}
 
 // VOLATILE: struct layout must match the compiler implementation
 Raw_Dynamic_Array :: struct
@@ -18,7 +18,7 @@ Raw_Dynamic_Array :: struct
 	data     : *void;
 	count    : int;
 	capacity : int;
-};
+}
 
 __array_reserve :: proc(array: *Raw_Dynamic_Array, elem_size: int, want_capacity: int)
 {

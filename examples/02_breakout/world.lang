@@ -2,7 +2,7 @@ BallState :: enum
 {
 	stick_to_paddle;
 	move;
-};
+}
 
 Entity :: struct
 {
@@ -11,14 +11,14 @@ Entity :: struct
 	pos: vec2;
 	vel: vec2;
 	size: vec2;
-};
+}
 
 Ball :: struct
 {
 	#as using entity: Entity;
 
 	state: BallState;
-};
+}
 
 Brick :: struct
 {
@@ -29,14 +29,14 @@ Brick :: struct
 
 	// bricks pop in one by one at the start of a level
 	appear_time: f32;
-};
+}
 
 BrickParticleEffect :: struct
 {
 	pos: vec2;
 	color: vec4;
 	age: f32;
-};
+}
 
 WorldState :: enum
 {
@@ -45,7 +45,7 @@ WorldState :: enum
 	level_clear;
 	paused;
 	game_over;
-};
+}
 
 // all times are in frames
 
@@ -89,7 +89,7 @@ World :: struct
 	lives: int;
 	level: int;
 	score: int;
-};
+}
 
 world_deinit :: proc(world: *World)
 {

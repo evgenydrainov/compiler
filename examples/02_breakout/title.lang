@@ -1,6 +1,6 @@
 Title :: struct
 {
-};
+}
 
 title_update :: proc(title: *Title,
 					 game: *Game)

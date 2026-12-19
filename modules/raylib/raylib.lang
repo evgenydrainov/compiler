@@ -22,7 +22,7 @@ Rectangle :: struct {
     y      : f32;           // Rectangle top-left corner position y
     width  : f32;           // Rectangle width
     height : f32;           // Rectangle height
-};
+}
 
 // Image, pixel data stored in CPU memory (RAM)
 Image :: struct {
@@ -31,7 +31,7 @@ Image :: struct {
     height  : i32;           // Image base height
     mipmaps : i32;           // Mipmap levels, 1 by default
     format  : i32;           // Data format (PixelFormat type)
-};
+}
 
 // Texture, tex data stored in GPU memory (VRAM)
 Texture :: struct {
@@ -40,7 +40,7 @@ Texture :: struct {
     height  : i32;            // Texture base height
     mipmaps : i32;            // Mipmap levels, 1 by default
     format  : i32;            // Data format (PixelFormat type)
-};
+}
 
 // GlyphInfo, font characters glyphs info
 GlyphInfo :: struct {
@@ -49,7 +49,7 @@ GlyphInfo :: struct {
     offsetY  : i32;          // Character offset Y when drawing
     advanceX : i32;          // Character advance position X
     image    : Image;        // Character image data
-};
+}
 
 // Font, font texture and GlyphInfo array data
 Font :: struct {
@@ -59,7 +59,7 @@ Font :: struct {
     texture      : Texture;    // Texture atlas containing the glyphs
     recs         : *Rectangle; // Rectangles in texture for the glyphs
     glyphs       : *GlyphInfo; // Glyphs info data
-};
+}
 
 // Camera2D, defines position/orientation in 2d space
 Camera2D :: struct {
@@ -67,7 +67,7 @@ Camera2D :: struct {
     target   : Vector2;     // Camera target (world space target point that is mapped to screen space offset)
     rotation : f32;         // Camera rotation in degrees (pivots around target)
     zoom     : f32;         // Camera zoom (scaling around target), must not be set to 0, set to 1.0f for no scale
-};
+}
 
 //----------------------------------------------------------------------------------
 // Enumerators Definition
@@ -92,7 +92,7 @@ ConfigFlags :: enum u32 {
     BORDERLESS_WINDOWED_MODE :: 0x00008000; // Set to run program in borderless windowed mode
     MSAA_4X_HINT       :: 0x00000020;   // Set to try enabling MSAA 4X
     INTERLACED_HINT    :: 0x00010000;   // Set to try enabling interlaced video format (for V3D)
-};
+}
 
 // Keyboard keys (US keyboard layout)
 // NOTE: Use GetKeyPressed() to allow redefining required keys for alternative layouts
@@ -211,7 +211,7 @@ KeyboardKey :: enum i32 {
     MENU            :: 5;        // Key: Android menu button
     VOLUME_UP       :: 24;       // Key: Android volume up button
     VOLUME_DOWN     :: 25;       // Key: Android volume down button
-};
+}
 
 //------------------------------------------------------------------------------------
 // Window and Graphics Device Functions (Module: core)
