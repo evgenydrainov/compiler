@@ -185,7 +185,7 @@ brick_row_color :: proc(row: int) -> vec4
 
 is_pause_pressed :: proc() -> bool
 {
-	return IsKeyPressed(.P) || IsKeyPressed(.ESCAPE);
+	return IsKeyPressed(.ESCAPE);
 }
 
 // the further from the paddle's center the ball hits, the steeper the angle
@@ -497,7 +497,7 @@ world_draw_ui :: proc(world: *World)
 	case .paused:
 		draw_dim_overlay(1);
 		draw_text_centered2("PAUSED", x, y - 10, 2);
-		draw_text_centered2("PRESS P TO RESUME", x, y + 20, 1);
+		draw_text_centered2("PRESS ESC TO RESUME", x, y + 20, 1);
 
 	case .game_over:
 		t := world.game_over_time;

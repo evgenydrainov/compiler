@@ -27,8 +27,7 @@ game_update :: proc(game: *Game, delta: f32)
 		case .title: title_update(&game.title, game);
 		case .world: world_update(&game.world, game, delta);
 		case .name_entry: name_entry_update(game);
-		case .leaderboard:
-			if is_confirm_pressed() { game.state = .title; }
+		case .leaderboard: leaderboard_update(&game.board, game);
 	}
 
 	if (IsKeyPressed(.ENTER) && (IsKeyDown(.LEFT_ALT) || IsKeyDown(.RIGHT_ALT)))

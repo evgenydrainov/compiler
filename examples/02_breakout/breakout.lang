@@ -37,7 +37,7 @@ main :: proc() -> int
 
 		BeginDrawing();
 
-		ClearBackground(GetColor(0x000000ff));
+		ClearBackground(Color(0,0,0,255));
 
 		camera: Camera2D;
 		SetupScreenCamera(&camera, GAME_WIDTH, GAME_HEIGHT, 0, 0);

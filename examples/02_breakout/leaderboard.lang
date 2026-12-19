@@ -92,5 +92,13 @@ leaderboard_draw :: proc(board: *Leaderboard)
 	{
 		leaderboard_draw_row(board, i);
 	}
-	draw_text_centered2("PRESS ENTER FOR TITLE", GAME_WIDTH*0.5, 214, 1);
+	draw_text_centered2("PRESS ENTER TO GO TO TITLE", GAME_WIDTH*0.5, 214, 1);
+}
+
+leaderboard_update :: proc(board: *Leaderboard, game: *Game)
+{
+	if is_confirm_pressed() || IsKeyPressed(.L) || IsKeyPressed(.ESCAPE)
+	{
+		game.state = .title;
+	}
 }
