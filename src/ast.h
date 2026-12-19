@@ -553,6 +553,7 @@ struct EmbedNode : public Node
 
 	string name;
 	string fileData;
+	string filePath;
 };
 
 struct StaticIfNode : public Node

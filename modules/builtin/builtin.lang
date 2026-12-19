@@ -78,9 +78,8 @@ array_unordered_remove :: macro(array, index)
 
 __range_based_for_expansion_exclusive :: macro(from, to, it, body) #no_bind
 {
-	it := from;
 	__to := to;
-	for ; it < __to; it += 1
+	for it := from; it < __to; it += 1
 	{
 		body;
 	}
@@ -88,9 +87,8 @@ __range_based_for_expansion_exclusive :: macro(from, to, it, body) #no_bind
 
 __range_based_for_expansion_inclusive :: macro(from, to, it, body) #no_bind
 {
-	it := from;
 	__to := to;
-	for ; it <= __to; it += 1
+	for it := from; it <= __to; it += 1
 	{
 		body;
 	}
@@ -101,10 +99,9 @@ __foreach_expansion_by_pointer :: macro(array, it, index, body) #no_bind
 	// TODO: don't do this copy for static arrays
 	__array := array;
 
-	index := 0;
 	__count := __array.count;
 
-	for ; index < __count; index += 1
+	for index := 0; index < __count; index += 1
 	{
 		it := &__array[index];
 		body;
@@ -116,10 +113,9 @@ __foreach_expansion_by_value :: macro(array, it, index, body) #no_bind
 	// TODO: don't do this copy for static arrays
 	__array := array;
 
-	index := 0;
 	__count := __array.count;
 
-	for ; index < __count; index += 1
+	for index := 0; index < __count; index += 1
 	{
 		it := __array[index];
 		body;

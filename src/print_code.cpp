@@ -197,8 +197,7 @@ PrintExpression(PrintContext *context, Node *_node)
 		{
 			CastNode *node = As<CastNode>(_node);
 
-			Print(context, "cast(%s)",
-				  TypeToString(node->targetType));
+			Print(context, "cast(%s)", TypeToString(node->targetType));
 
 			PrintExpression(context, node->what);
 		} break;
@@ -229,17 +228,17 @@ internal void
 PrintStatement(PrintContext *context, Node *_node);
 
 internal void
-PrintStatementIndented(PrintContext *context, Node *_node)
+PrintControlBody(PrintContext *context, Node *_node)
 {
 	if (_node->kind == NodeKind_Block)
 	{
+		PrintLn(context, "");
 		PrintStatement(context, _node);
 	}
 	else
 	{
-		context->indentation++;
+		Print(context, " ");
 		PrintStatement(context, _node);
-		context->indentation--;
 	}
 }
 
@@ -280,15 +279,13 @@ PrintStatement(PrintContext *context, Node *_node)
 
 			PrintExpression(context, node->condition);
 
-			PrintLn(context, "");
-
-			PrintStatementIndented(context, node->thenBlock);
+			PrintControlBody(context, node->thenBlock);
 
 			if (node->elseBlock)
 			{
-				PrintLn(context, "else");
+				Print(context, "else");
 
-				PrintStatementIndented(context, node->elseBlock);
+				PrintControlBody(context, node->elseBlock);
 			}
 		} break;
 
@@ -300,9 +297,7 @@ PrintStatement(PrintContext *context, Node *_node)
 
 			PrintExpression(context, node->condition);
 
-			PrintLn(context, "");
-
-			PrintStatement(context, node->body);
+			PrintControlBody(context, node->body);
 		} break;
 
 		case NodeKind_For:
@@ -317,9 +312,10 @@ PrintStatement(PrintContext *context, Node *_node)
 			PrintExpression(context, node->cond);
 			Print(context, "; ");
 
+			context->suppressNewLines++;
 			PrintStatement(context, node->incr);
 
-			PrintStatement(context, node->body);
+			PrintControlBody(context, node->body);
 		} break;
 
 		case NodeKind_Return:
@@ -342,15 +338,20 @@ PrintStatement(PrintContext *context, Node *_node)
 		{
 			VarDeclNode *node = As<VarDeclNode>(_node);
 
-			Print(context, "%s: %s",
-				  node->name,
-				  TypeToString(node->type));
+			Print(context, "%s: %s", node->name, TypeToString(node->type));
 
 			if (node->expr)
 			{
 				Print(context, " = ");
 
 				PrintExpression(context, node->expr);
+			}
+			else
+			{
+				if (node->isUninitialized)
+				{
+					Print(context, " = ---");
+				}
 			}
 
 			PrintLn(context, ";");
@@ -395,6 +396,11 @@ PrintStatement(PrintContext *context, Node *_node)
 				}
 
 				PrintStatement(context, it->body);
+
+				if (it->isFallthrough)
+				{
+					PrintLn(context, "#fallthrough");
+				}
 			}
 
 			context->indentation--;
@@ -439,6 +445,8 @@ PrintTopLevelStatement(PrintContext *context, Node *_node)
 {
 	switch (_node->kind)
 	{
+		default: {} break;
+
 		case NodeKind_ProcDecl:
 		{
 			ProcDeclNode *node = As<ProcDeclNode>(_node);
@@ -454,9 +462,7 @@ PrintTopLevelStatement(PrintContext *context, Node *_node)
 					Print(context, ", ");
 				}
 
-				Print(context, "%s: %s",
-					  param->name,
-					  TypeToString(param->type));
+				Print(context, "%s: %s", param->name, TypeToString(param->type));
 
 				needComma = true;
 			}
@@ -465,8 +471,22 @@ PrintTopLevelStatement(PrintContext *context, Node *_node)
 
 			if (node->returnType.kind != TypeKind_Void)
 			{
-				Print(context, " -> %s",
-					  TypeToString(node->returnType));
+				Print(context, " -> %s", TypeToString(node->returnType));
+			}
+
+			if (node->isForeign)
+			{
+				Print(context, " #foreign");
+			}
+
+			if (node->isVariadic)
+			{
+				Print(context, " #variadic");
+			}
+
+			if (node->isCoroutine)
+			{
+				Print(context, " #coroutine");
 			}
 
 			if (node->body)
@@ -483,7 +503,93 @@ PrintTopLevelStatement(PrintContext *context, Node *_node)
 			PrintLn(context, "");
 		} break;
 
-		default: {} break;
+		case NodeKind_StructDecl:
+		{
+			StructDeclNode *node = As<StructDeclNode>(_node);
+
+			PrintLn(context, "%s :: struct", node->name);
+			PrintLn(context, "{");
+
+			context->indentation++;
+
+			for (auto *field : node->fields)
+			{
+				PrintLn(context, "%s: %s;", field->name, TypeToString(field->type));
+			}
+
+			context->indentation--;
+
+			PrintLn(context, "}");
+			PrintLn(context, "");
+		} break;
+
+		case NodeKind_EnumDecl:
+		{
+			EnumDeclNode *node = As<EnumDeclNode>(_node);
+
+			PrintLn(context, "%s :: enum %s", node->name, TypeToString(node->underlyingType));
+			PrintLn(context, "{");
+
+			context->indentation++;
+
+			for (auto *enumerator : node->enumerators)
+			{
+				Print(context, "%s", enumerator->name);
+
+				if (enumerator->value)
+				{
+					Print(context, " :: ");
+					PrintExpression(context, enumerator->value);
+				}
+
+				PrintLn(context, ";");
+			}
+
+			context->indentation--;
+
+			PrintLn(context, "}");
+			PrintLn(context, "");
+		} break;
+
+		case NodeKind_ConstantDecl:
+		{
+			ConstantDeclNode *node = As<ConstantDeclNode>(_node);
+
+			Print(context, "%s :", node->name);
+
+			if (node->type.kind != TypeKind_InferMe)
+			{
+				Print(context, " %s ", TypeToString(node->type));
+			}
+
+			Print(context, ": ");
+
+			PrintExpression(context, node->expr);
+
+			PrintLn(context, ";");
+			PrintLn(context, "");
+		} break;
+
+		case NodeKind_VarDecl:
+		{
+			PrintStatement(context, _node);
+		} break;
+
+		case NodeKind_Typedef:
+		{
+			TypedefNode *node = As<TypedefNode>(_node);
+
+			PrintLn(context, "%s :: #type %s;", node->name, TypeToString(node->type));
+			PrintLn(context, "");
+		} break;
+
+		case NodeKind_Embed:
+		{
+			EmbedNode *node = As<EmbedNode>(_node);
+
+			PrintLn(context, "%s :: #embed \"%s\";", node->name, node->filePath);
+			PrintLn(context, "");
+		} break;
 	}
 }
 

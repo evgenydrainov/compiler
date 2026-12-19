@@ -129,7 +129,7 @@ GetConstantKindName(ConstantKind kind)
 	}
 
 	Assert(false);
-	return "<unknown type>";
+	return "<error>";
 }
 
 inline TypeKind

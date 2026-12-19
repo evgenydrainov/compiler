@@ -525,10 +525,16 @@ AlignmentOfType(Type type)
 inline void
 WriteType(Type type, StringBuilder *builder)
 {
+	if (type.name)
+	{
+		Write(builder, type.name);
+		return;
+	}
+
 	switch (type.kind)
 	{
-		case TypeKind_Unknown: {Write(builder, "<unknown type>");} break;
-		case TypeKind_InferMe: {Write(builder, "<type to be inferred>");} break;
+		case TypeKind_Unknown: {Write(builder, "<error>");} break;
+		case TypeKind_InferMe: {Write(builder, "<auto>");} break;
 
 		case TypeKind_Void: {Write(builder, "void");} break;
 

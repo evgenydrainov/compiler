@@ -1725,6 +1725,7 @@ ParseEmbedStatement(Parser *parser, Lexer *lexer,
 	string filePath = Slice(parser->current.str, 1, -1);
 	ExpectToken(parser, lexer, TokenKind_String);
 
+	node->filePath = filePath;
 	node->fileData = LoadFile(filePath, GetHeapAllocator());
 
 	if (!node->fileData)
