@@ -1,32 +1,29 @@
-point_distance :: proc(x1: f32, y1: f32, x2: f32, y2: f32) -> f32
+point_distance :: proc(p1: vec2, p2: vec2) -> f32
 {
-	dx := x2 - x1;
-	dy := y2 - y1;
-	return sqrtf(dx*dx + dy*dy);
+	diff := p2 - p1;
+	return sqrtf(diff.x*diff.x + diff.y*diff.y);
 }
 
-normalize0 :: proc(px: *f32, py: *f32)
+normalize0 :: proc(v: vec2) -> vec2
 {
-	if *px!=0 || *py!=0
+	result: vec2;
+	if v.x != 0 || v.y != 0
 	{
-		length := sqrtf((*px)*(*px) + (*py)*(*py));
-		*px /= length;
-		*py /= length;
+		length := sqrtf(v.x*v.x + v.y*v.y);
+		result.x = v.x/length;
+		result.y = v.y/length;
 	}
+	return result;
 }
 
-launch_towards_point :: proc(entity: *Entity, target_x: f32, target_y: f32, acc: f32)
+launch_towards_point :: proc(entity: *Entity, target_pos: vec2, acc: f32)
 {
-	distance := point_distance(entity.x, entity.y, target_x, target_y);
+	distance := point_distance(entity.pos, target_pos);
 	speed := sqrtf(2*distance*acc);
 
-	dir_x := target_x - entity.x;
-	dir_y := target_y - entity.y;
-	normalize0(&dir_x, &dir_y);
+	dir := normalize0(target_pos - entity.pos);
 
-	entity.vel_x = speed*dir_x;
-	entity.vel_y = speed*dir_y;
+	entity.vel = speed*dir;
 
-	entity.acc_x = -acc*dir_x;
-	entity.acc_y = -acc*dir_y;
+	entity.acc = -acc*dir;
 }

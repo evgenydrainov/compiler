@@ -1,6 +1,10 @@
 #import "raylib/raylib.lang"
 #import "raylib/raylib_ex.lang"
 
+vec2 :: #type [2]f32;
+vec3 :: #type [3]f32;
+vec4 :: #type [4]f32;
+
 #include "util.lang"
 #include "world.lang"
 

@@ -3,23 +3,20 @@ PLAY_AREA_Y :: 16;
 PLAY_AREA_WIDTH :: 384;
 PLAY_AREA_HEIGHT :: 448;
 
+PLAYER_MOVE_SPEED :: 4.5;
+
 Entity :: struct
 {
-	x: f32;
-	y: f32;
-
-	vel_x: f32;
-	vel_y: f32;
-
-	acc_x: f32;
-	acc_y: f32;
-
-	width: f32;
-	height: f32;
+	pos: vec2;
+	vel: vec2;
+	acc: vec2;
+	size: vec2;
 
 	co: Coroutine;
 	co_frame: [128]u8;
 };
+
+self :: macro cast(*Entity)co.userdata;
 
 boss_script :: proc(co: *Coroutine) #coroutine
 {
@@ -30,9 +27,8 @@ boss_script :: proc(co: *Coroutine) #coroutine
 			yield;
 		}
 
-		launch_towards_point(co.userdata,
-							 cast(f32)(rand()%GAME_WIDTH),
-							 cast(f32)(rand()%GAME_HEIGHT),
+		launch_towards_point(self,
+							 vec2(cast(f32)(rand()%GAME_WIDTH), cast(f32)(rand()%GAME_HEIGHT)),
 							 0.1);
 	}
 }
@@ -49,15 +45,15 @@ world_init :: proc(world: *World)
 	player := &world.player;
 	boss := &world.boss;
 
-	player.x = PLAY_AREA_WIDTH/2;
-	player.y = PLAY_AREA_HEIGHT/4*3;
-	player.width = 32;
-	player.height = 32;
+	player.pos.x = PLAY_AREA_WIDTH/2;
+	player.pos.y = PLAY_AREA_HEIGHT/4*3;
+	player.size.x = 32;
+	player.size.y = 32;
 
-	boss.x = PLAY_AREA_WIDTH/2;
-	boss.y = PLAY_AREA_HEIGHT/4;
-	boss.width = 32;
-	boss.height = 32;
+	boss.pos.x = PLAY_AREA_WIDTH/2;
+	boss.pos.y = PLAY_AREA_HEIGHT/4;
+	boss.size.x = 32;
+	boss.size.y = 32;
 
 	#assert(boss_script.frame_size <= boss.co_frame.count,
 			"increase the size of the co_frame buffer");
@@ -79,48 +75,38 @@ world_update :: proc(world: *World, delta: f32)
 
 player_update :: proc(player: *Entity, delta: f32)
 {
-	dir_x := 0.0;
-	dir_y := 0.0;
+	dir: vec2;
 
 	if IsKeyDown(.UP)
 	{
-		dir_y -= 1;
+		dir.y -= 1;
 	}
 	if IsKeyDown(.DOWN)
 	{
-		dir_y += 1;
+		dir.y += 1;
 	}
 	if IsKeyDown(.LEFT)
 	{
-		dir_x -= 1;
+		dir.x -= 1;
 	}
 	if IsKeyDown(.RIGHT)
 	{
-		dir_x += 1;
+		dir.x += 1;
 	}
 
-	if dir_x != 0 && dir_y != 0
-	{
-		dir_x *= 0.70710678118654752440084436210485;
-		dir_y *= 0.70710678118654752440084436210485;
-	}
+	dir = normalize0(dir);
 
-	move_speed := 4.5;
-
-	player.vel_x = dir_x*move_speed;
-	player.vel_y = dir_y*move_speed;
+	player.vel = dir*PLAYER_MOVE_SPEED;
 }
 
 physics_update :: proc(entity: *Entity, delta: f32)
 {
-	entity.x += entity.vel_x*delta;
-	entity.y += entity.vel_y*delta;
+	entity.pos += entity.vel*delta;
 
-	entity.vel_x += entity.acc_x*delta;
-	entity.vel_y += entity.acc_y*delta;
+	entity.vel += entity.acc*delta;
 	
-	entity.x = clamp_f32(entity.x, 0, PLAY_AREA_WIDTH);
-	entity.y = clamp_f32(entity.y, 0, PLAY_AREA_HEIGHT);
+	entity.pos.x = clamp_f32(entity.pos.x, 0, PLAY_AREA_WIDTH);
+	entity.pos.y = clamp_f32(entity.pos.y, 0, PLAY_AREA_HEIGHT);
 }
 
 draw_play_area :: proc(world: *World)
@@ -175,9 +161,5 @@ world_draw :: proc(world: *World)
 
 entity_draw :: proc(entity: *Entity, color: u32)
 {
-	DrawRectangle(cast(i32)(entity.x - entity.width*0.5),
-				  cast(i32)(entity.y - entity.height*0.5),
-				  cast(i32)entity.width,
-				  cast(i32)entity.height,
-				  GetColor(color));
+	DrawRectangleV(entity.pos - entity.size*0.5, entity.size, GetColor(color));
 }

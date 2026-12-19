@@ -280,8 +280,9 @@ GetMouseX :: proc() -> i32 #foreign; // Get mouse position X
 GetMouseY :: proc() -> i32 #foreign; // Get mouse position Y
 
 // Basic shapes drawing functions
-DrawPixel     :: proc(posX: i32, posY: i32, color: Color)                          #foreign; // Draw a pixel using geometry [Can be slow, use with care]
-DrawRectangle :: proc(posX: i32, posY: i32, width: i32, height: i32, color: Color) #foreign; // Draw a color-filled rectangle
+DrawPixel      :: proc(posX: i32, posY: i32, color: Color)                          #foreign; // Draw a pixel using geometry [Can be slow, use with care]
+DrawRectangle  :: proc(posX: i32, posY: i32, width: i32, height: i32, color: Color) #foreign; // Draw a color-filled rectangle
+DrawRectangleV :: proc(position: Vector2, size: Vector2, color: Color)              #foreign; // Draw a color-filled rectangle (Vector version)
 
 //------------------------------------------------------------------------------------
 // Texture Loading and Drawing Functions (Module: textures)
