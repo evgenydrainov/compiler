@@ -70,7 +70,7 @@ weighted :: proc(a: i64, b: i64, c: i64, d: i64) -> i64
 
 accumulate :: proc(acc: *i64, v: i64)
 {
-	*acc = *acc + v;
+	acc.* = acc.* + v;
 }
 
 pick :: proc(flag: i64) -> i64

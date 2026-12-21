@@ -933,6 +933,10 @@ Token GetToken(Lexer *lexer)
 			{
 				return AdvanceAndMakeToken(lexer, TokenKind_DotDot, location, 2);
 			}
+			if (lexer->current[1] == '*')
+			{
+				return AdvanceAndMakeToken(lexer, TokenKind_DotStar, location, 2);
+			}
 		} break;
 	}
 

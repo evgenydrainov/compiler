@@ -15,7 +15,7 @@ main :: proc() -> i64
 
 	// address of an element, mutate through pointer
 	p: *Point = &pts[1];
-	(*p).x = 100;
+	p.*.x = 100;
 	if pts[1].x != 100 { return 2; }
 
 	p.x = 200;

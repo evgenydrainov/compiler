@@ -49,6 +49,7 @@ enum TokenKind : u32
 	TokenKind_StarEqual,
 	TokenKind_SlashEqual,
 	TokenKind_DotDot,
+	TokenKind_DotStar,
 
 	/* three-character tokens */
 	TokenKind_DotDotLess,
@@ -137,6 +138,7 @@ GetTokenKindName(TokenKind kind)
 		case TokenKind_StarEqual:      return "*=";
 		case TokenKind_SlashEqual:     return "/=";
 		case TokenKind_DotDot:         return "..";
+		case TokenKind_DotStar:        return ".*";
 		case TokenKind_DotDotLess:     return "..<";
 		case TokenKind_DotDotEqual:    return "..=";
 		case TokenKind_TripleDash:     return "---";

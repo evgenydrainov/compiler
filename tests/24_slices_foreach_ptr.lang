@@ -12,7 +12,7 @@ main :: proc() -> i64
 
 		for *e in s
 		{
-			*e = *e * 10;
+			e.* = e.* * 10;
 		}
 
 		if a[0] != 10 { return 1; }
@@ -37,8 +37,8 @@ main :: proc() -> i64
 
 		for *e in s
 		{
-			if *e != a[seen] { order = 0; }
-			total += *e;
+			if e.* != a[seen] { order = 0; }
+			total += e.*;
 			seen  += 1;
 		}
 
@@ -67,8 +67,8 @@ main :: proc() -> i64
 			i += 1;
 		}
 
-		*first = 11;
-		*last  = 33;
+		first.* = 11;
+		last.*  = 33;
 
 		if a[0] != 11 { return 8; }
 		if a[1] != 0  { return 9; }
@@ -85,7 +85,7 @@ main :: proc() -> i64
 		for *e in empty
 		{
 			n += 1;
-			*e = 1;
+			e.* = 1;
 		}
 		if n != 0 { return 11; }
 	}
@@ -145,7 +145,7 @@ main :: proc() -> i64
 
 		for *e in s
 		{
-			*e = *e + 1;
+			e.* = e.* + 1;
 		}
 
 		if cast(i64) a[0] != 2 { return 20; }
@@ -183,8 +183,8 @@ main :: proc() -> i64
 
 		for *e in s
 		{
-			if *e == 4 { break; }
-			*e = 0;
+			if e.* == 4 { break; }
+			e.* = 0;
 		}
 		if a[0] != 0 { return 24; }
 		if a[2] != 0 { return 25; }
@@ -233,7 +233,7 @@ negate :: proc(s: []i64)
 {
 	for *e in s
 	{
-		*e = -*e;
+		e.* = -e.*;
 	}
 }
 

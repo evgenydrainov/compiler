@@ -42,9 +42,9 @@ main :: proc() -> i64
 		p.x = 11;
 		p.y = 22;
 		pp: *Point = &p;
-		if (*pp).x != 11 { return 7; }
-		if (*pp).y != 22 { return 8; }
-		(*pp).x = 33;
+		if pp.*.x != 11 { return 7; }
+		if pp.*.y != 22 { return 8; }
+		pp.*.x = 33;
 		if p.x != 33 { return 9; }
 	}
 
@@ -84,8 +84,8 @@ main :: proc() -> i64
 
 fill :: proc(p: *Point)
 {
-	(*p).x = 25;
-	(*p).y = 15;
+	p.*.x = 25;
+	p.*.y = 15;
 }
 
 Point :: struct

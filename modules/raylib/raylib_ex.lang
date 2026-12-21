@@ -25,10 +25,10 @@ ScaleGameToScreen :: proc(out_rect: *Rectangle, out_scale: *f32,
     xscale := screen_width  / game_width;
     yscale := screen_height / game_height;
 
-    *out_scale = fminf(xscale, yscale);
+    out_scale.* = fminf(xscale, yscale);
     
-    out_rect.width  = game_width  * *out_scale;
-    out_rect.height = game_height * *out_scale;
+    out_rect.width  = game_width  * out_scale.*;
+    out_rect.height = game_height * out_scale.*;
 
     out_rect.x = (screen_width  - out_rect.width)  * 0.5;
     out_rect.y = (screen_height - out_rect.height) * 0.5;

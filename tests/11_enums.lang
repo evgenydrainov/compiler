@@ -73,12 +73,12 @@ main :: proc() -> i64
 	{
 		c: Color = .Red;
 		pc: *Color = &c;
-		*pc = .Green;
+		pc.* = .Green;
 		if c != Color.Green { return 14; }
 
 		p: Pixel;
 		pp: *Pixel = &p;
-		(*pp).color = .Red;
+		pp.*.color = .Red;
 		if p.color != Color.Red { return 15; }
 	}
 

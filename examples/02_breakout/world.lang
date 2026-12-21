@@ -97,7 +97,7 @@ world_deinit :: proc(world: *World)
 	array_free(&world.particle_effects);
 	
 	zero_world: World;
-	*world = zero_world;
+	world.* = zero_world;
 }
 
 world_init :: proc(world: *World)

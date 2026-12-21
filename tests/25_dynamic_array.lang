@@ -121,7 +121,7 @@ main :: proc() -> i64
 		if a[2] != 99 { return 23; }
 
 		p := &a[3];
-		*p = 77;
+		p.* = 77;
 		if a[3] != 77 { return 24; }
 
 		if p != &a[3] { return 25; }
@@ -215,7 +215,7 @@ main :: proc() -> i64
 
 		for *x in a
 		{
-			*x = *x * 2;
+			x.* = x.* * 2;
 		}
 		if a[0] != 2  { return 42; }
 		if a[9] != 20 { return 43; }

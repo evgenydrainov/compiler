@@ -224,7 +224,7 @@ main :: proc() -> i64
 
 		// the operand is not evaluated: a.data is null here
 		a: [..]Pair;
-		if sizeof(*a.data) != 16 { return 39; }
+		if sizeof(a.data.*) != 16 { return 39; }
 		if a.data != null  { return 40; }
 	}
 
@@ -284,7 +284,7 @@ main :: proc() -> i64
 
 set_to :: macro(p, v)
 {
-	*p = v;
+	p.* = v;
 }
 
 scale :: macro(p, k)
@@ -295,28 +295,28 @@ scale :: macro(p, k)
 
 scale_int :: macro(p, k)
 {
-	*p = *p * k;
+	p.* = p.* * k;
 }
 
 add_to :: macro(p, v)
 {
-	*p = *p + v;
+	p.* = p.* + v;
 }
 
 quad :: macro(dst, v)
 {
-	*dst = v + v + v + v;
+	dst.* = v + v + v + v;
 }
 
 seq :: macro(dst, x)
 {
-	*dst = x + mark(2);
+	dst.* = x + mark(2);
 }
 
 stash :: macro(dst)
 {
 	tmp := 99;
-	*dst = tmp;
+	dst.* = tmp;
 }
 
 stash2 :: macro(d1, d2)
@@ -324,12 +324,12 @@ stash2 :: macro(d1, d2)
 	tmp := 7;
 	stash(d1);
 	stash(d2);
-	*d1 = *d1 + tmp;
+	d1.* = d1.* + tmp;
 }
 
 inc :: macro(p)
 {
-	*p = *p + 1;
+	p.* = p.* + 1;
 }
 
 inc_twice :: macro(p)
@@ -346,9 +346,9 @@ inc_four :: macro(p)
 
 swap :: macro(pa, pb)
 {
-	t := *pa;
-	*pa = *pb;
-	*pb = t;
+	t := pa.*;
+	pa.* = pb.*;
+	pb.* = t;
 }
 
 reset_calls :: macro()

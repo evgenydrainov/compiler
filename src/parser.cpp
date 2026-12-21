@@ -609,16 +609,6 @@ ParseAtom_Inner(Parser *parser, Lexer *lexer, Arena *arena)
 		return node;
 	}
 
-	if (parser->current.kind == TokenKind_Star)
-	{
-		DerefNode *node = MakeNode<DerefNode>(parser->current.location, arena);
-		AdvanceToken(parser, lexer);
-
-		node->what = ParseAtom(parser, lexer, arena);
-
-		return node;
-	}
-
 	if (parser->current.kind == TokenKind_Cast)
 	{
 		CastNode *node = MakeNode<CastNode>(parser->current.location, arena);
@@ -653,46 +643,63 @@ ParseAtom(Parser *parser, Lexer *lexer, Arena *arena)
 
 	while (parser->current.kind == TokenKind_Dot
 		   || parser->current.kind == TokenKind_OpenBracket
-		   || parser->current.kind == TokenKind_OpenParen)
+		   || parser->current.kind == TokenKind_OpenParen
+		   || parser->current.kind == TokenKind_DotStar)
 	{
-		if (parser->current.kind == TokenKind_Dot)
+		switch (parser->current.kind)
 		{
-			FieldAccessNode *node = MakeNode<FieldAccessNode>(parser->current.location, arena);
-			node->expr = result;
+			default:
+			{
+				Assert(false);
+			} break;
 
-			AdvanceToken(parser, lexer); // eat the '.'
+			case TokenKind_Dot:
+			{
+				FieldAccessNode *node = MakeNode<FieldAccessNode>(parser->current.location, arena);
+				node->expr = result;
 
-			node->fieldName = parser->current.str;
+				ExpectToken(parser, lexer, TokenKind_Dot);
 
-			ExpectToken(parser, lexer, TokenKind_Identifier);
+				node->fieldName = parser->current.str;
 
-			result = node;
-		}
-		else if (parser->current.kind == TokenKind_OpenBracket)
-		{
-			SubscriptNode *node = MakeNode<SubscriptNode>(parser->current.location, arena);
-			node->arrayExpr = result;
+				ExpectToken(parser, lexer, TokenKind_Identifier);
 
-			AdvanceToken(parser, lexer); // eat the '['
+				result = node;
+			} break;
 
-			node->indexExpr = ParseExpression(parser, lexer, 0, arena);
+			case TokenKind_OpenBracket:
+			{
+				SubscriptNode *node = MakeNode<SubscriptNode>(parser->current.location, arena);
+				node->arrayExpr = result;
 
-			ExpectToken(parser, lexer, TokenKind_CloseBracket);
+				ExpectToken(parser, lexer, TokenKind_OpenBracket);
 
-			result = node;
-		}
-		else if (parser->current.kind == TokenKind_OpenParen)
-		{
-			CallNode *node = MakeNode<CallNode>(parser->current.location, arena);
-			node->callee = result;
+				node->indexExpr = ParseExpression(parser, lexer, 0, arena);
 
-			ParseCallArguments(parser, lexer, node, arena);
+				ExpectToken(parser, lexer, TokenKind_CloseBracket);
 
-			result = node;
-		}
-		else
-		{
-			Assert(false);
+				result = node;
+			} break;
+
+			case TokenKind_OpenParen:
+			{
+				CallNode *node = MakeNode<CallNode>(parser->current.location, arena);
+				node->callee = result;
+
+				ParseCallArguments(parser, lexer, node, arena);
+
+				result = node;
+			} break;
+
+			case TokenKind_DotStar:
+			{
+				DerefNode *node = MakeNode<DerefNode>(parser->current.location, arena);
+				node->what = result;
+
+				ExpectToken(parser, lexer, TokenKind_DotStar);
+
+				result = node;
+			} break;
 		}
 	}
 
