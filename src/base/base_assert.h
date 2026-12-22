@@ -16,4 +16,5 @@
 #  define Assert(condition, ...) ((void)0)
 #endif
 
-void AssertionHandler(char *file, int line, char *condition, char *message = nullptr);
+__declspec(noreturn) void
+AssertionHandler(char *file, int line, char *condition, char *message = nullptr);

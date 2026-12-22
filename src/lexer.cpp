@@ -34,36 +34,6 @@ IsAtEnd(Lexer *lexer)
 	return result;
 }
 
-internal char
-PeekChar(Lexer *lexer)
-{
-	char result = *lexer->current;
-	return result;
-}
-
-internal char
-PeekNextChar(Lexer *lexer)
-{
-	char result = 0;
-	if (lexer->current[0] != 0)
-	{
-		result = lexer->current[1];
-	}
-	return result;
-}
-
-internal char
-PeekNextNextChar(Lexer *lexer)
-{
-	char result = 0;
-	if (lexer->current[0] != 0
-		&& lexer->current[1] != 0)
-	{
-		result = lexer->current[2];
-	}
-	return result;
-}
-
 internal void
 AdvanceChar(Lexer *lexer, int count = 1)
 {
@@ -71,7 +41,7 @@ AdvanceChar(Lexer *lexer, int count = 1)
 }
 
 internal Token
-MakeToken(Lexer *lexer, TokenKind kind, string str, SourceLocation location)
+MakeToken(TokenKind kind, string str, SourceLocation location)
 {
 	Token result = {};
 	result.kind = kind;
@@ -82,7 +52,7 @@ MakeToken(Lexer *lexer, TokenKind kind, string str, SourceLocation location)
 }
 
 internal Token
-ErrorToken(Lexer *lexer, string message, SourceLocation location)
+ErrorToken(string message, SourceLocation location)
 {
 	Token result = {};
 	result.kind = TokenKind_Error;
@@ -93,7 +63,7 @@ ErrorToken(Lexer *lexer, string message, SourceLocation location)
 }
 
 internal TokenKind
-IdentifierType(string str)
+IdentifierKind(string str)
 {
 	TokenKind result = TokenKind_Identifier;
 	
@@ -270,27 +240,22 @@ ParseIdentifier(Lexer *lexer, SourceLocation location)
 {
 	string str = {lexer->current, 0};
 
-	while (IsAlpha(PeekChar(lexer))
-		   || IsDigit(PeekChar(lexer)))
+	while (IsAlpha(*lexer->current) || IsDigit(*lexer->current))
 	{
 		AdvanceChar(lexer);
 		str.count++;
 	}
 
-	TokenKind type = IdentifierType(str);
-	Token result = MakeToken(lexer, type, str, location);
-	return result;
+	TokenKind kind = IdentifierKind(str);
+	return MakeToken(kind, str, location);
 }
 
 internal bool
-IsValidEscapeSequence(char ch)
+IsValidEscapeCharacter(char ch)
 {
-	bool result = (ch == 'n'
-				   || ch == 't'
-				   || ch == 'r'
-				   || ch == '0'
-				   || ch == '\\'
-				   || ch == '"'
+	bool result = (ch == 'n' || ch == 't'
+				   || ch == 'r' || ch == '0'
+				   || ch == '\\' || ch == '"'
 				   || ch == '\'');
 	return result;
 }
@@ -304,12 +269,11 @@ ParseString(Lexer *lexer, SourceLocation location)
 	AdvanceChar(lexer);
 	str.count++;
 
-	while (!IsAtEnd(lexer)
-		   && *lexer->current != '"')
+	while (!IsAtEnd(lexer) && *lexer->current != '"')
 	{
 		if (*lexer->current == '\n')
 		{
-			return ErrorToken(lexer, "newline in string literal", location);
+			return ErrorToken("newline in string literal", location);
 		}
 
 		if (*lexer->current == '\\')
@@ -317,14 +281,14 @@ ParseString(Lexer *lexer, SourceLocation location)
 			AdvanceChar(lexer);
 			str.count++;
 
-			if (IsValidEscapeSequence(*lexer->current))
+			if (IsValidEscapeCharacter(*lexer->current))
 			{
 				AdvanceChar(lexer);
 				str.count++;
 			}
 			else
 			{
-				return ErrorToken(lexer, "invalid escape sequence", location);
+				return ErrorToken("invalid escape sequence", location);
 			}
 		}
 		else
@@ -336,7 +300,7 @@ ParseString(Lexer *lexer, SourceLocation location)
 
 	if (IsAtEnd(lexer))
 	{
-		return ErrorToken(lexer, "unterminated string literal", location);
+		return ErrorToken("unterminated string literal", location);
 	}
 
 	// eat the closing quote
@@ -353,7 +317,7 @@ ParseString(Lexer *lexer, SourceLocation location)
 		str.count++;
 	}
 
-	return MakeToken(lexer, kind, str, location);
+	return MakeToken(kind, str, location);
 }
 
 internal Token
@@ -373,7 +337,7 @@ ParseCharacter(Lexer *lexer, SourceLocation location)
 	{
 		if (*lexer->current == '\n')
 		{
-			return ErrorToken(lexer, "newline in character literal", location);
+			return ErrorToken("newline in character literal", location);
 		}
 
 		if (*lexer->current == '\\')
@@ -381,9 +345,9 @@ ParseCharacter(Lexer *lexer, SourceLocation location)
 			AdvanceChar(lexer);
 			str.count++;
 
-			if (!IsValidEscapeSequence(*lexer->current))
+			if (!IsValidEscapeCharacter(*lexer->current))
 			{
-				return ErrorToken(lexer, "invalid escape sequence", location);
+				return ErrorToken("invalid escape sequence", location);
 			}
 
 			u64 charValue = GetEscapeSequenceValue(*lexer->current);
@@ -416,7 +380,7 @@ ParseCharacter(Lexer *lexer, SourceLocation location)
 
 	if (IsAtEnd(lexer))
 	{
-		return ErrorToken(lexer, "unterminated character literal", location);
+		return ErrorToken("unterminated character literal", location);
 	}
 
 	// eat the closing quote
@@ -425,10 +389,10 @@ ParseCharacter(Lexer *lexer, SourceLocation location)
 
 	if (str.count == 2)
 	{
-		return ErrorToken(lexer, "empty character literal", location);
+		return ErrorToken("empty character literal", location);
 	}
 
-	Token result = MakeToken(lexer, TokenKind_Int64Literal, str, location);
+	Token result = MakeToken(TokenKind_Int64Literal, str, location);
 	result.int64Value = value;
 
 	return result;
@@ -460,8 +424,8 @@ ParseDecimalNumber(Lexer *lexer, SourceLocation location)
 		str.count++;
 	}
 
-	if (*lexer->current == '.'
-		&& IsDigit(PeekNextChar(lexer)))
+	if (lexer->current[0] == '.'
+		&& IsDigit(lexer->current[1]))
 	{
 		AdvanceChar(lexer); // eat the '.'
 		str.count++;
@@ -511,7 +475,7 @@ ParseDecimalNumber(Lexer *lexer, SourceLocation location)
 		}
 	}
 
-	Token result = MakeToken(lexer, kind, str, location);
+	Token result = MakeToken(kind, str, location);
 
 	if (kind == TokenKind_Int64Literal)
 	{
@@ -565,7 +529,7 @@ ParseHexadecimalNumber(Lexer *lexer, SourceLocation location)
 		str.count++;
 	}
 
-	Token result = MakeToken(lexer, TokenKind_Int64Literal, str, location);
+	Token result = MakeToken(TokenKind_Int64Literal, str, location);
 	result.int64Value = value;
 
 	return result;
@@ -588,7 +552,7 @@ ParseOctalNumber(Lexer *lexer, SourceLocation location)
 		}
 		else if (*lexer->current == '8' || *lexer->current == '9')
 		{
-			return ErrorToken(lexer, "invalid octal digit", location);
+			return ErrorToken("invalid octal digit", location);
 		}
 		else
 		{
@@ -599,7 +563,7 @@ ParseOctalNumber(Lexer *lexer, SourceLocation location)
 		str.count++;
 	}
 
-	Token result = MakeToken(lexer, TokenKind_Int64Literal, str, location);
+	Token result = MakeToken(TokenKind_Int64Literal, str, location);
 	result.int64Value = value;
 
 	return result;
@@ -626,14 +590,14 @@ ParseBinaryNumber(Lexer *lexer, SourceLocation location)
 		}
 		else
 		{
-			return ErrorToken(lexer, "invalid binary digit", location);
+			return ErrorToken("invalid binary digit", location);
 		}
 
 		AdvanceChar(lexer);
 		str.count++;
 	}
 
-	Token result = MakeToken(lexer, TokenKind_Int64Literal, str, location);
+	Token result = MakeToken(TokenKind_Int64Literal, str, location);
 	result.int64Value = value;
 
 	return result;
@@ -696,7 +660,7 @@ SkipWhitespace(Lexer *lexer)
 		{
 			AdvanceChar(lexer, 2);
 
-			while (!IsAtEnd(lexer) && PeekChar(lexer) != '\n')
+			while (!IsAtEnd(lexer) && *lexer->current != '\n')
 			{
 				AdvanceChar(lexer);
 			}
@@ -739,13 +703,13 @@ IncludeFile(Lexer *lexer, SourceLocation location, string filePath)
 {
 	if (lexer->includeStack.count >= MAX_INCLUDE_DEPTH)
 	{
-		return ErrorToken(lexer, "#include nesting too deep (circular include?)", location);
+		return ErrorToken("#include nesting too deep (circular include?)", location);
 	}
 
 	string fileData = LoadFile(filePath, GetHeapAllocator());
 	if (!fileData)
 	{
-		return ErrorToken(lexer, "cannot open included file", location);
+		return ErrorToken("cannot open included file", location);
 	}
 
 	LexerFrame frame = {};
@@ -762,6 +726,15 @@ IncludeFile(Lexer *lexer, SourceLocation location, string filePath)
 	lexer->lineStart = lexer->current;
 
 	return GetToken(lexer);
+}
+
+internal Token
+AdvanceAndMakeToken(Lexer *lexer, TokenKind kind, SourceLocation location, u32 count)
+{
+	string str = {lexer->current, count};
+	AdvanceChar(lexer, count);
+
+	return MakeToken(kind, str, location);;
 }
 
 Token GetToken(Lexer *lexer)
@@ -787,10 +760,10 @@ Token GetToken(Lexer *lexer)
 			return GetToken(lexer);
 		}
 
-		return MakeToken(lexer, TokenKind_EOF, {}, location);
+		return MakeToken(TokenKind_EOF, {}, location);
 	}
 
-	char c = PeekChar(lexer);
+	char c = *lexer->current;
 
 	if (IsAlpha(c))
 	{
@@ -801,14 +774,6 @@ Token GetToken(Lexer *lexer)
 	{
 		return ParseNumber(lexer, location);
 	}
-
-	auto AdvanceAndMakeToken = [](Lexer *lexer, TokenKind kind, SourceLocation location, u32 count) -> Token
-	{
-		string str = {lexer->current, count};
-		AdvanceChar(lexer, count);
-
-		return MakeToken(lexer, kind, str, location);
-	};
 
 	switch (c)
 	{
@@ -953,9 +918,9 @@ Token GetToken(Lexer *lexer)
 
 		SkipWhitespace(lexer);
 
-		if (PeekChar(lexer) != '"')
+		if (*lexer->current != '"')
 		{
-			return ErrorToken(lexer, "expected \"filepath\" after #include", location);
+			return ErrorToken("expected \"filepath\" after #include", location);
 		}
 
 		Token filePathToken = ParseString(lexer, {});
@@ -979,9 +944,9 @@ Token GetToken(Lexer *lexer)
 
 		SkipWhitespace(lexer);
 
-		if (PeekChar(lexer) != '"')
+		if (*lexer->current != '"')
 		{
-			return ErrorToken(lexer, "expected \"filepath\" after #import", location);
+			return ErrorToken("expected \"filepath\" after #import", location);
 		}
 
 		Token filePathToken = ParseString(lexer, {});
@@ -1010,5 +975,5 @@ Token GetToken(Lexer *lexer)
 		return AdvanceAndMakeToken(lexer, (TokenKind)c, location, 1);
 	}
 
-	return ErrorToken(lexer, "unexpected character", location);
+	return ErrorToken("unexpected character", location);
 }

@@ -86,7 +86,7 @@ set_target_properties(compiler PROPERTIES
 
 set(FLAGS
     /fp:fast /Oi /W4 /WX
-    /wd4201 /wd4100 /wd4189 /wd4127 /wd4505 /wd4200
+    /wd4201 /wd4100 /wd4189 /wd4127 /wd4505 /wd4200 /wd4702
     /we4062 /we5262
     /Zc:strictStrings-
 )

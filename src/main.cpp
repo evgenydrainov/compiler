@@ -7,7 +7,8 @@
 
 Arena g_tempArena;
 
-void AssertionHandler(char *file, int line, char *condition, char *message)
+__declspec(noreturn) void
+AssertionHandler(char *file, int line, char *condition, char *message)
 {
 	fprintf(stderr, "%s:%d: assertion failed: %s\n", file, line, (message) ? message : condition);
 #ifndef NDEBUG
