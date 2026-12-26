@@ -1061,26 +1061,29 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 
 			if (node->callee->kind == NodeKind_ProcRef)
 			{
-				node->linkName = As<ProcRefNode>(node->callee)->linkName;
+				ProcRefNode *procRef = As<ProcRefNode>(node->callee);
+				ProcDeclNode *functionDeclaration = procRef->function->declaration;
+
+				node->linkName = procRef->linkName;
 				Assert(node->linkName); // must not be empty
+
+				for (usize paramIndex = 0;
+					 paramIndex < functionDeclaration->params.count;
+					 paramIndex++)
+				{
+					if (paramIndex == node->arguments.count)
+					{
+						if (functionDeclaration->params[paramIndex]->defaultValue)
+						{
+							Node *argument = CopyAST(functionDeclaration->params[paramIndex]->defaultValue, context->arena);
+							Append(&node->arguments, argument);
+						}
+					}
+				}
 			}
 			else
 			{
 				node->calleeSlotOffset = ReserveSpace(context->symTable, node->callee->inferredType);
-			}
-
-			for (usize paramIndex = 0;
-				 paramIndex < node->signature->params.count;
-				 paramIndex++)
-			{
-				if (paramIndex == node->arguments.count)
-				{
-					if (node->signature->params[paramIndex].defaultValue)
-					{
-						Node *argument = CopyAST(node->signature->params[paramIndex].defaultValue, context->arena);
-						Append(&node->arguments, argument);
-					}
-				}
 			}
 
 			bool good = ((node->signature->isVariadic)
@@ -2200,6 +2203,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			{
 				Function *function = DeclareFunction(context->funcTable, node->name);
 				function->linkName = node->linkName;
+				function->declaration = node;
 
 				function->info = PushStruct<ProcInfo>(arena);
 				function->info->returnType = node->returnType;
@@ -2211,7 +2215,6 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				for (usize i = 0; i < node->params.count; i++)
 				{
 					function->info->params[i].type = node->params[i]->type;
-					function->info->params[i].defaultValue = node->params[i]->defaultValue;
 
 					if (function->info->params[i].type.kind == TypeKind_InferMe)
 					{

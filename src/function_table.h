@@ -3,12 +3,15 @@
 #include "base/base.h"
 #include "type.h"
 
+struct ProcDeclNode;
+
 struct Function
 {
 	string name;
 	string linkName;
 
 	ProcInfo *info;
+	ProcDeclNode *declaration;
 
 	int frameSize;
 	int numTimesReferenced;

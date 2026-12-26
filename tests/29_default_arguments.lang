@@ -53,19 +53,19 @@ main :: proc() -> int {
 	if value() != 2 return 7;
 	if calls != 2 return 8;
 
-	// Inferred function pointers retain trailing defaults.
+	// Indirect calls supply every argument, including zero values.
 	f := digits;
-	if f(7) != 723 return 9;
-	if f(7, 8) != 783 return 10;
+	if f(7, 0, 0) != 700 return 9;
+	if f(7, 8, 0) != 780 return 10;
 	if f(7, 8, 9) != 789 return 11;
 
-	// Indirect calls evaluate the default only when the argument is omitted.
-	g := value;
+	// Taking a pointer and calling it leave the direct call's default untouched.
 	calls = 0;
-	if g() != 1 return 12;
+	g := value;
+	if calls != 0 return 12;
 	if g(42) != 42 return 13;
-	if calls != 1 return 14;
-	if g() != 2 return 15;
+	if calls != 0 return 14;
+	if value() != 1 return 15;
 
 	// An explicit argument overrides the global constant.
 	if limit() != 64 return 20;

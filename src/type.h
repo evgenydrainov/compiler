@@ -180,7 +180,6 @@ struct EnumInfo
 struct ParamInfo
 {
 	Type type;
-	Node *defaultValue;
 };
 
 struct ProcInfo
