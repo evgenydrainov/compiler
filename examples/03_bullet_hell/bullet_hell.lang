@@ -6,7 +6,11 @@ vec3 :: #type [3]f32;
 vec4 :: #type [4]f32;
 
 #include "util.lang"
+#include "assets.lang"
+#include "player.lang"
+#include "boss.lang"
 #include "world.lang"
+#include "game.lang"
 
 GAME_WIDTH :: 640;
 GAME_HEIGHT :: 480;
@@ -19,19 +23,21 @@ main :: proc() -> int
 	InitWindow(GAME_WIDTH*WINDOW_SCALE, GAME_HEIGHT*WINDOW_SCALE, "BULLET HELL");
 	SetExitKey(.NULL);
 
-	world: World;
-	world_init(&world);
+	LoadAssets();
 
-	while !WindowShouldClose()
+	game: Game;
+	InitGame(&game);
+
+	while (!WindowShouldClose())
 	{
 		delta := fminf(GetFrameTime()*60, 2);
 		
-		world_update(&world, delta);
+		UpdateGame(&game, delta);
 
 		BeginDrawing();
 		ClearBackground(Color(0,0,0,255));
 
-		world_draw(&world);
+		DrawGame(&game);
 
 		DrawFPS(GetScreenWidth()-100, GetScreenHeight()-20);
 

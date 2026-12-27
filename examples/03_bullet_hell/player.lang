@@ -1,0 +1,159 @@
+PLAYER_MOVE_SPEED  :: 4.5;
+PLAYER_FOCUS_SPEED :: 2.0;
+
+PlayerState :: enum
+{
+	normal;
+	dying;
+	appearing;
+}
+
+Player :: struct
+{
+	pos: vec2;
+	vel: vec2;
+
+	state: PlayerState;
+	
+	sprite_index: SpriteIndex;
+	frame_index: f32;
+	
+	hitbox_alpha: f32;
+}
+
+UpdatePlayer :: proc(player: *Player, delta: f32)
+{
+	// TODO: move into character data
+	char_idle_sprite := SpriteIndex.char_reimu_idle;
+	char_move_left_sprite := SpriteIndex.char_reimu_move_left;
+	char_move_right_sprite := SpriteIndex.char_reimu_move_right;
+
+	switch (player.state)
+	{
+		case .normal:
+		{
+			dir: vec2;
+
+			if (IsKeyDown(.UP))
+			{
+				dir.y -= 1;
+			}
+			if (IsKeyDown(.DOWN))
+			{
+				dir.y += 1;
+			}
+			if (IsKeyDown(.LEFT))
+			{
+				dir.x -= 1;
+			}
+			if (IsKeyDown(.RIGHT))
+			{
+				dir.x += 1;
+			}
+
+			dir = normalize0_vec2(dir);
+			
+			move_speed := PLAYER_MOVE_SPEED;
+			hitbox_target_alpha := 0.0;
+
+			if (IsKeyDown(.LEFT_SHIFT))
+			{
+				move_speed = PLAYER_FOCUS_SPEED;
+				hitbox_target_alpha = 1.0;
+			}
+			
+			player.hitbox_alpha = approach_f32(player.hitbox_alpha, hitbox_target_alpha, 0.1*delta);
+			player.vel = dir*move_speed;
+			
+			if (dir.x < 0)
+			{
+				if (player.frame_index < 4)
+				{
+					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, 2*delta);
+				}
+				else
+				{
+					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
+				}
+
+				if (player.sprite_index != char_move_left_sprite)
+				{
+					player.sprite_index = char_move_left_sprite;
+					player.frame_index = 0;
+				}
+			}
+			else if (dir.x > 0)
+			{
+				if (player.frame_index < 4)
+				{
+					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, 2*delta);
+				}
+				else
+				{
+					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
+				}
+
+				if (player.sprite_index != char_move_right_sprite)
+				{
+					player.sprite_index = char_move_right_sprite;
+					player.frame_index = 0;
+				}
+			}
+			else
+			{
+				if (player.sprite_index == char_move_left_sprite
+					|| player.sprite_index == char_move_right_sprite)
+				{
+					sprite := GetSpriteInfo(player.sprite_index);
+					
+					player.frame_index -= sprite.anim_speed*delta;
+					player.frame_index = min_f32(player.frame_index, 3);
+
+					if (player.frame_index < 0)
+					{
+						player.sprite_index = char_idle_sprite;
+						player.frame_index = 0;
+					}
+				}
+				else
+				{
+					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
+				}
+			}
+		}
+		
+		case .dying:
+		{
+			
+		}
+		
+		case .appearing:
+		{
+			
+		}
+	}
+}
+
+UpdatePlayerPhysics :: proc(player: *Player, delta: f32)
+{
+	player.pos += player.vel*delta;
+
+	player.pos.x = clamp_f32(player.pos.x, 0, PLAY_AREA_WIDTH);
+	player.pos.y = clamp_f32(player.pos.y, 0, PLAY_AREA_HEIGHT);
+}
+
+DrawPlayer :: proc(player: *Player)
+{
+	time := cast(f32)GetTime();
+
+	// draw player sprite
+	DrawSprite(player.sprite_index, cast(int)player.frame_index, player.pos);
+
+	if (player.hitbox_alpha > 0)
+	{
+		// draw hitbox sprite
+		color := vec4(1,1,1,player.hitbox_alpha);
+		scale := EaseOutBack(player.hitbox_alpha);
+		DrawSpriteExt(.hitbox, 0, player.pos, vec2(scale,scale), 100*time, color);
+	}
+}

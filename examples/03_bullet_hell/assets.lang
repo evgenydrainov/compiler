@@ -1,0 +1,165 @@
+TextureIndex :: enum
+{
+	characters;
+	
+	COUNT;
+}
+
+SpriteIndex :: enum
+{
+	char_reimu_idle;
+	char_reimu_move_left;
+	char_reimu_move_right;
+	hitbox;
+	
+	COUNT;
+}
+
+SpriteInfo :: struct
+{
+	texture_index: TextureIndex;
+	u: int;
+	v: int;
+	width: int;
+	height: int;
+	xorigin: int;
+	yorigin: int;
+	frame_count: int;
+	loop_frame: int;
+	anim_speed: f32;
+}
+
+g_textures: [TextureIndex.COUNT]Texture;
+g_spriteInfo: [SpriteIndex.COUNT]SpriteInfo;
+
+LoadAssets :: proc()
+{
+	g_textures[TextureIndex.characters] = LoadTexture("assets/textures/characters.png");
+	
+	{
+		char_reimu_idle := &g_spriteInfo[SpriteIndex.char_reimu_idle];
+
+		char_reimu_idle.texture_index = .characters;
+		char_reimu_idle.u = 0;
+		char_reimu_idle.v = 0;
+		char_reimu_idle.width = 32;
+		char_reimu_idle.height = 48;
+		char_reimu_idle.xorigin = 16;
+		char_reimu_idle.yorigin = 24;
+		char_reimu_idle.frame_count = 8;
+		char_reimu_idle.loop_frame = 0;
+		char_reimu_idle.anim_speed = 0.20;
+	}
+	
+	{
+		char_reimu_move_left := &g_spriteInfo[SpriteIndex.char_reimu_move_left];
+
+		char_reimu_move_left.texture_index = .characters;
+		char_reimu_move_left.u = 0;
+		char_reimu_move_left.v = 48;
+		char_reimu_move_left.width = 32;
+		char_reimu_move_left.height = 48;
+		char_reimu_move_left.xorigin = 16;
+		char_reimu_move_left.yorigin = 24;
+		char_reimu_move_left.frame_count = 8;
+		char_reimu_move_left.loop_frame = 4;
+		char_reimu_move_left.anim_speed = 0.20;
+	}
+	
+	{
+		char_reimu_move_right := &g_spriteInfo[SpriteIndex.char_reimu_move_right];
+
+		char_reimu_move_right.texture_index = .characters;
+		char_reimu_move_right.u = 0;
+		char_reimu_move_right.v = 96;
+		char_reimu_move_right.width = 32;
+		char_reimu_move_right.height = 48;
+		char_reimu_move_right.xorigin = 16;
+		char_reimu_move_right.yorigin = 24;
+		char_reimu_move_right.frame_count = 8;
+		char_reimu_move_right.loop_frame = 4;
+		char_reimu_move_right.anim_speed = 0.20;
+	}
+	
+	{
+		hitbox := &g_spriteInfo[SpriteIndex.hitbox];
+
+		hitbox.texture_index = .characters;
+		hitbox.u = 0;
+		hitbox.v = 144;
+		hitbox.width = 64;
+		hitbox.height = 64;
+		hitbox.xorigin = 32;
+		hitbox.yorigin = 32;
+		hitbox.frame_count = 1;
+		hitbox.loop_frame = 0;
+		hitbox.anim_speed = 0;
+	}
+}
+
+DrawSprite :: proc(sprite_index: SpriteIndex, frame_index: int, pos: vec2)
+{
+	// sprite := GetSpriteInfo(sprite_index);
+	
+	// texture := g_textures[sprite.texture_index];
+	
+	// source: Rectangle;
+	// source.x = cast(f32)(sprite.u + (frame_index%sprite.frame_count)*sprite.width);
+	// source.y = cast(f32)(sprite.v + (frame_index/sprite.frame_count)*sprite.height);
+	// source.width = cast(f32)sprite.width;
+	// source.height = cast(f32)sprite.height;
+	
+	// pos.x -= cast(f32)sprite.xorigin;
+	// pos.y -= cast(f32)sprite.yorigin;
+
+	// DrawTextureRec(texture, source, pos, Color(255,255,255,255));
+	DrawSpriteExt(sprite_index, frame_index, pos, vec2(1,1), 0, vec4(1,1,1,1));
+}
+
+DrawSpriteExt :: proc(sprite_index: SpriteIndex, frame_index: int, pos: vec2,
+					  scale: vec2, angle: f32, color: vec4)
+{
+	sprite := GetSpriteInfo(sprite_index);
+	
+	texture := g_textures[sprite.texture_index];
+	
+	source: Rectangle;
+	source.x = cast(f32)(sprite.u + (frame_index%sprite.frame_count)*sprite.width);
+	source.y = cast(f32)(sprite.v + (frame_index/sprite.frame_count)*sprite.height);
+	source.width = cast(f32)sprite.width;
+	source.height = cast(f32)sprite.height;
+
+	dest: Rectangle;
+	dest.x = pos.x;
+	dest.y = pos.y;
+	dest.width  = cast(f32)sprite.width  * scale.x;
+	dest.height = cast(f32)sprite.height * scale.y;
+	
+	origin: Vector2;
+	origin.x = cast(f32)sprite.xorigin * scale.x;
+	origin.y = cast(f32)sprite.yorigin * scale.y;
+
+	DrawTexturePro(texture, source, dest, origin, -angle, ColorFromNormalized(color));
+}
+
+GetSpriteInfo :: proc(sprite_index: SpriteIndex) -> *SpriteInfo
+{
+	return &g_spriteInfo[sprite_index];
+}
+
+AnimateSprite :: proc(sprite_index: SpriteIndex, frame_index: f32, delta: f32) -> f32
+{
+	sprite := GetSpriteInfo(sprite_index);
+
+	frame_index += sprite.anim_speed*delta;
+
+	if (cast(int)frame_index >= sprite.frame_count)
+	{
+		a := frame_index - cast(f32)sprite.loop_frame;
+		b := cast(f32)(sprite.frame_count - sprite.loop_frame);
+		// Assert(b != 0);
+		frame_index = cast(f32)sprite.loop_frame + fmodf(a, b);
+	}
+
+	return frame_index;
+}

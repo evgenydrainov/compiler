@@ -1450,7 +1450,9 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 			AnalyzeExpression(node->arrayExpr, context);
 			AnalyzeExpression(node->indexExpr, context);
 
-			if (!IsInteger(node->indexExpr->inferredType))
+			bool good = (IsInteger(node->indexExpr->inferredType)
+						 || node->indexExpr->inferredType.kind == TypeKind_Enum);
+			if (!good)
 			{
 				if (!IsPoisoned(node->indexExpr->inferredType))
 				{
@@ -1846,8 +1848,8 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 
 			Macro *macro = LookupMacro(context->macroTable,
 									   (node->inclusiveUpperBound
-										? string("__range_based_for_expansion_inclusive")
-										: string("__range_based_for_expansion_exclusive")));
+										? string{"__range_based_for_expansion_inclusive"}
+										: string{"__range_based_for_expansion_exclusive"}));
 			Assert(macro);
 
 			Node *itExpr = MakeVarNode(node->location, node->iteratorName, context->arena);

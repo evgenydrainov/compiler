@@ -1,29 +1,22 @@
-point_distance :: proc(p1: vec2, p2: vec2) -> f32
+LaunchTowardsPoint :: proc(entity: *Boss, target_pos: vec2, acc: f32)
 {
-	diff := p2 - p1;
-	return sqrtf(diff.x*diff.x + diff.y*diff.y);
-}
-
-normalize0 :: proc(v: vec2) -> vec2
-{
-	result: vec2;
-	if v.x != 0 || v.y != 0
-	{
-		length := sqrtf(v.x*v.x + v.y*v.y);
-		result.x = v.x/length;
-		result.y = v.y/length;
-	}
-	return result;
-}
-
-launch_towards_point :: proc(entity: *Entity, target_pos: vec2, acc: f32)
-{
-	distance := point_distance(entity.pos, target_pos);
+	distance := distance_vec2(entity.pos, target_pos);
 	speed := sqrtf(2*distance*acc);
 
-	dir := normalize0(target_pos - entity.pos);
+	dir := normalize0_vec2(target_pos - entity.pos);
 
 	entity.vel = speed*dir;
-
 	entity.acc = -acc*dir;
+}
+
+approach_f32 :: proc(a: f32, b: f32, delta: f32) -> f32
+{
+	return a + clamp_f32(b-a, -delta, delta);
+}
+
+EaseOutBack :: proc(x: f32) -> f32
+{
+	c1 := 1.70158;
+	c3 := c1 + 1;
+	return 1 + c3*(x-1)*(x-1)*(x-1) + c1*(x-1)*(x-1);
 }

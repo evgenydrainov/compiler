@@ -1,0 +1,38 @@
+GameState :: enum
+{
+	world;
+}
+
+Game :: struct
+{
+	state: GameState;
+	world: World;
+}
+
+InitGame :: proc(game: *Game)
+{
+	game.state = .world;
+	InitWorld(&game.world);
+}
+
+UpdateGame :: proc(game: *Game, delta: f32)
+{
+	switch (game.state)
+	{
+		case .world:
+		{
+			UpdateWorld(&game.world, delta);
+		}
+	}
+}
+
+DrawGame :: proc(game: *Game)
+{
+	switch (game.state)
+	{
+		case .world:
+		{
+			DrawWorld(&game.world);
+		}
+	}
+}

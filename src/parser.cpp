@@ -936,24 +936,11 @@ ParseForLoopIncrementStatement(Parser *parser, Lexer *lexer, Arena *arena)
 }
 
 internal Node *
-ParseForStatement(Parser *parser, Lexer *lexer, Arena *arena)
+ParseForStatement(Parser *parser, Lexer *lexer, Arena *arena, bool parenthesis)
 {
 	// for init; cond; incr { statements; }
 	
 	ForNode *node = MakeNode<ForNode>(parser->current.location, arena);
-
-	ExpectToken(parser, lexer, TokenKind_For);
-
-	// TODO: decide whether to keep this syntax or not
-	// for (init; cond; incr) { statements; }
-	// for (;;) { statements; }
-	bool parenthesis = false;
-
-	if (parser->current.kind == TokenKind_OpenParen)
-	{
-		ExpectToken(parser, lexer, TokenKind_OpenParen);
-		parenthesis = true;
-	}
 
 	node->init = ParseStatement(parser, lexer, arena);
 
@@ -980,10 +967,8 @@ ParseForStatement(Parser *parser, Lexer *lexer, Arena *arena)
 }
 
 internal Node *
-ParseForeachStatement(Parser *parser, Lexer *lexer, Arena *arena)
+ParseForeachStatement(Parser *parser, Lexer *lexer, Arena *arena, bool parenthesis)
 {
-	ExpectToken(parser, lexer, TokenKind_For);
-
 	string indexName = "__index";
 
 	Token peek = PeekToken(lexer);
@@ -1033,11 +1018,16 @@ ParseForeachStatement(Parser *parser, Lexer *lexer, Arena *arena)
 			node->inclusiveUpperBound = true;
 		}
 
-		AdvanceToken(parser, lexer); // eat the '..<'
+		AdvanceToken(parser, lexer);
 
 		node->to = ParseExpression(parser, lexer, 0, arena);
 
-		node->body = ParseBlock(parser, lexer, arena);
+		if (parenthesis)
+		{
+			ExpectToken(parser, lexer, TokenKind_CloseParen);
+		}
+
+		node->body = ParseBlockOrSingleStatement(parser, lexer, arena);
 
 		return node;
 	}
@@ -1053,7 +1043,12 @@ ParseForeachStatement(Parser *parser, Lexer *lexer, Arena *arena)
 		node->what = what;
 		node->iterateByPointer = iterateByPointer;
 
-		node->body = ParseBlock(parser, lexer, arena);
+		if (parenthesis)
+		{
+			ExpectToken(parser, lexer, TokenKind_CloseParen);
+		}
+
+		node->body = ParseBlockOrSingleStatement(parser, lexer, arena);
 
 		return node;
 	}
@@ -1199,18 +1194,28 @@ ParseStatement(Parser *parser, Lexer *lexer, Arena *arena)
 
 	if (parser->current.kind == TokenKind_For)
 	{
-		Token peek0 = PeekToken(lexer, 1);
-		Token peek1 = PeekToken(lexer, 2);
+		ExpectToken(parser, lexer, TokenKind_For);
+
+		bool parenthesis = false;
+
+		if (parser->current.kind == TokenKind_OpenParen)
+		{
+			ExpectToken(parser, lexer, TokenKind_OpenParen);
+			parenthesis = true;
+		}
+
+		Token peek0 = parser->current;
+		Token peek1 = PeekToken(lexer, 1);
 
 		if (peek0.kind == TokenKind_Star
 			|| peek1.kind == TokenKind_In
 			|| peek1.kind == TokenKind_Comma)
 		{
-			return ParseForeachStatement(parser, lexer, arena);
+			return ParseForeachStatement(parser, lexer, arena, parenthesis);
 		}
 		else
 		{
-			return ParseForStatement(parser, lexer, arena);
+			return ParseForStatement(parser, lexer, arena, parenthesis);
 		}
 	}
 

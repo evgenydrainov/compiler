@@ -319,6 +319,38 @@ EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
 			}
 		} break;
 
+		case NodeKind_FieldAccess:
+		{
+			FieldAccessNode *node = As<FieldAccessNode>(baseNode);
+
+			if (node->expr->kind == NodeKind_Var)
+			{
+				Type *type = LookupType(context->typeTable, As<VarNode>(node->expr)->name);
+				if (type && type->kind == TypeKind_Enum)
+				{
+					EnumeratorInfo *enumerator = FindEnumerator(type->enumInfo, node->fieldName);
+					if (enumerator)
+					{
+						result = Int64Constant(enumerator->value);
+					}
+					else
+					{
+						Error(context, node, "enum '%s' has no enumerator '%s'",
+							  type->name,
+							  node->fieldName);
+					}
+				}
+				else
+				{
+					Error(context, baseNode, "expression is not a compile-time constant");
+				}
+			}
+			else
+			{
+				Error(context, baseNode, "expression is not a compile-time constant");
+			}
+		} break;
+
 		default:
 		{
 			Error(context, baseNode, "expression is not a compile-time constant");

@@ -1,0 +1,49 @@
+Boss :: struct
+{
+	pos: vec2;
+	vel: vec2;
+	acc: vec2;
+
+	co: Coroutine;
+	co_frame: [128]u8;
+}
+
+self :: macro cast(*Boss)co.userdata;
+
+BossScript :: proc(co: *Coroutine) #coroutine
+{
+	for (;;)
+	{
+		for (i in 1..60) yield;
+
+		LaunchTowardsPoint(self, vec2(cast(f32)(rand()%GAME_WIDTH), cast(f32)(rand()%GAME_HEIGHT)), 0.1);
+	}
+}
+
+InitBoss :: proc(boss: *Boss)
+{
+	boss.pos.x = PLAY_AREA_WIDTH/2;
+	boss.pos.y = PLAY_AREA_HEIGHT/4;
+
+	#assert(BossScript.frame_size <= boss.co_frame.count, "buffer is too small");
+	coroutine_init(&boss.co, BossScript);
+}
+
+UpdateBoss :: proc(boss: *Boss, delta: f32)
+{
+	coroutine_resume(&boss.co, &boss.co_frame, boss);
+}
+
+UpdateBossPhysics :: proc(boss: *Boss, delta: f32)
+{
+	boss.pos += boss.vel*delta;
+	boss.vel += boss.acc*delta;
+	
+	boss.pos.x = clamp_f32(boss.pos.x, 0, PLAY_AREA_WIDTH);
+	boss.pos.y = clamp_f32(boss.pos.y, 0, PLAY_AREA_HEIGHT);
+}
+
+DrawBoss :: proc(boss: *Boss)
+{
+	DrawSprite(.char_reimu_idle, 0, boss.pos);
+}

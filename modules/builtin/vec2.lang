@@ -8,9 +8,15 @@ vec2 :: proc(x: f32, y: f32) -> __builtin_vec2
 	return result;
 }
 
+length_squared_vec2 :: proc(v: __builtin_vec2) -> f32
+{
+	return v.x*v.x + v.y*v.y;
+}
+
 length_vec2 :: proc(v: __builtin_vec2) -> f32
 {
-	return sqrtf(v.x*v.x + v.y*v.y);
+	length_sq := length_squared_vec2(v);
+	return sqrtf(length_sq);
 }
 
 abs_vec2 :: proc(v: __builtin_vec2) -> __builtin_vec2
@@ -18,6 +24,25 @@ abs_vec2 :: proc(v: __builtin_vec2) -> __builtin_vec2
 	result: __builtin_vec2 = ---;
 	result.x = fabsf(v.x);
 	result.y = fabsf(v.y);
+	return result;
+}
+
+distance_vec2 :: proc(p1: __builtin_vec2, p2: __builtin_vec2) -> f32
+{
+	diff := p2 - p1;
+	return length_vec2(diff);
+}
+
+normalize0_vec2 :: proc(v: __builtin_vec2) -> __builtin_vec2
+{
+	result: __builtin_vec2;
+	length_sq := length_squared_vec2(v);
+	if length_sq != 0
+	{
+		length := sqrtf(length_sq);
+		result.x = v.x/length;
+		result.y = v.y/length;
+	}
 	return result;
 }
 
