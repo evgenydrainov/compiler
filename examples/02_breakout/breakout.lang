@@ -40,7 +40,7 @@ main :: proc() -> int
 		ClearBackground(Color(0,0,0,255));
 
 		camera: Camera2D;
-		SetupScreenCamera(&camera, GAME_WIDTH, GAME_HEIGHT, 0, 0);
+		FitCameraToGameViewport(&camera, GAME_WIDTH, GAME_HEIGHT, 0, 0);
 
 		BeginMode2D(camera);
 		game_draw(&game);

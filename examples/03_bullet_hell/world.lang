@@ -116,11 +116,11 @@ draw_play_area :: proc(world: *World)
 
 	{
 		camera: Camera2D;
-		SetupScreenCamera(&camera, GAME_WIDTH, GAME_HEIGHT, PLAY_AREA_X, PLAY_AREA_Y);
+		FitCameraToGameViewport(&camera, GAME_WIDTH, GAME_HEIGHT, PLAY_AREA_X, PLAY_AREA_Y);
 		BeginMode2D(camera);
 	}
 
-	BeginScissorModeScaled(PLAY_AREA_X, PLAY_AREA_Y, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, GAME_WIDTH, GAME_HEIGHT);
+	BeginGameScissorMode(PLAY_AREA_X, PLAY_AREA_Y, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, GAME_WIDTH, GAME_HEIGHT);
 	
 	// draw play area background
 	DrawRectangle(0, 0, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, Color(0,0,0,255));
@@ -136,7 +136,7 @@ draw_gui :: proc(world: *World)
 {
 	{
 		camera: Camera2D;
-		SetupScreenCamera(&camera, GAME_WIDTH, GAME_HEIGHT, 0, 0);
+		FitCameraToGameViewport(&camera, GAME_WIDTH, GAME_HEIGHT, 0, 0);
 		BeginMode2D(camera);
 	}
 	

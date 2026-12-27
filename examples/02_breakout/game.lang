@@ -36,7 +36,7 @@ game_update :: proc(game: *Game, delta: f32)
 		ToggleBorderlessWindowed();
 	}
 
-	HackToFixAltTabInFullscreen();	
+	HackToFixAltTabInFullscreen();
 }
 
 game_draw :: proc(game: *Game)

@@ -16,8 +16,8 @@ IsWindowBorderlessFullscreen :: proc() -> bool
             && IsWindowState(.WINDOW_UNDECORATED));
 }
 
-ScaleGameToScreen :: proc(out_rect: *Rectangle, out_scale: *f32,
-                          game_width: f32, game_height: f32)
+GetGameViewport :: proc(out_rect: *Rectangle, out_scale: *f32,
+                        game_width: f32, game_height: f32)
 {
     screen_width  := cast(f32)GetScreenWidth();
     screen_height := cast(f32)GetScreenHeight();
@@ -34,33 +34,33 @@ ScaleGameToScreen :: proc(out_rect: *Rectangle, out_scale: *f32,
     out_rect.y = (screen_height - out_rect.height) * 0.5;
 }
 
-SetupScreenCamera :: proc(camera: *Camera2D,
-                          game_width: f32, game_height: f32,
-                          offset_x: f32, offset_y: f32)
+FitCameraToGameViewport :: proc(camera: *Camera2D,
+                                game_width: f32, game_height: f32,
+                                offset_x: f32, offset_y: f32)
 {
     rect: Rectangle;
     scale: f32;
-    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+    GetGameViewport(&rect, &scale, game_width, game_height);
 
     camera.offset.x = rect.x + offset_x*scale;
     camera.offset.y = rect.y + offset_y*scale;
     camera.zoom = scale;
 }
 
-GetMouseXScaled :: proc(game_width: f32, game_height: f32) -> f32
+GetMouseGameX :: proc(game_width: f32, game_height: f32) -> f32
 {
     rect: Rectangle;
     scale: f32;
-    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+    GetGameViewport(&rect, &scale, game_width, game_height);
     
     return (cast(f32)GetMouseX() - rect.x)/scale;
 }
 
-GetMouseYScaled :: proc(game_width: f32, game_height: f32) -> f32
+GetMouseGameY :: proc(game_width: f32, game_height: f32) -> f32
 {
     rect: Rectangle;
     scale: f32;
-    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+    GetGameViewport(&rect, &scale, game_width, game_height);
 
     return (cast(f32)GetMouseY() - rect.y)/scale;
 }
@@ -73,12 +73,12 @@ HackToFixAltTabInFullscreen :: proc()
     }
 }
 
-BeginScissorModeScaled :: proc(x: f32, y: f32, width: f32, height: f32,
-                               game_width: f32, game_height: f32)
+BeginGameScissorMode :: proc(x: f32, y: f32, width: f32, height: f32,
+                             game_width: f32, game_height: f32)
 {
     rect: Rectangle;
     scale: f32;
-    ScaleGameToScreen(&rect, &scale, game_width, game_height);
+    GetGameViewport(&rect, &scale, game_width, game_height);
 
     BeginScissorMode(cast(i32)(rect.x + x*scale),
                      cast(i32)(rect.y + y*scale),
