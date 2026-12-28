@@ -33,6 +33,7 @@ LeaveScope(SemanticContext *context, ScopeState scopeState)
 {
 	context->frame.stackSize = scopeState.stackSize;
 
+	// TODO: all the entities in context->currentScope are not freed, the memory is wasted
 	context->currentScope = context->currentScope->parent;
 }
 
@@ -900,10 +901,21 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 			Entity *entity = LookupEntity(context->currentScope, node->name);
 			if (entity)
 			{
-				Assert(entity->kind == EntityKind_LocalVar);
+				switch (entity->kind)
+				{
+					default:
+					{
+						Assert(false);
+					} break;
 
-				node->stackOffset = entity->variable.stackOffset;
-				node->inferredType = entity->variable.type;
+					case EntityKind_LocalVar:
+					case EntityKind_GlobalVar:
+					{
+						node->stackOffset = entity->variable.stackOffset;
+						node->inferredType = entity->variable.type;
+						node->isGlobal = (entity->kind == EntityKind_GlobalVar);
+					} break;
+				}
 
 				break;
 			}
@@ -941,15 +953,6 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 						newNode->value = constant->value.boolValue;
 					} break;
 				}
-
-				break;
-			}
-
-			Symbol *symbol = LookupSymbol(context->globalTable, node->name, 0);
-			if (symbol)
-			{
-				node->inferredType = symbol->type;
-				node->isGlobal = true;
 
 				break;
 			}
@@ -2423,20 +2426,20 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 		{
 			VarDeclNode *node = As<VarDeclNode>(baseNode);
 
-			if (!LookupSymbol(context->globalTable, node->name, 0))
+			ResolveType(&node->type, context, node);
+
+			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_GlobalVar, node->name, node->location);
+			if (!entity)
 			{
-				ResolveType(&node->type, context, node);
-
-				DeclareSymbol(context->globalTable, node->name, node->type, &context->frame);
-
-				if (node->expr)
-				{
-					Error(context, node, "global variable '%s' cannot have an initializer", node->name);
-				}
+				Error(context, node, "'%s' is already declared in this scope", entity->name);
+				break;
 			}
-			else
+
+			entity->variable.type = node->type;
+
+			if (node->expr)
 			{
-				Error(context, node, "redefinition of global variable '%s'", node->name);
+				Error(context, node, "global variable '%s' cannot have an initializer", node->name);
 			}
 		} break;
 
@@ -2568,13 +2571,11 @@ void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 	context->currentScope = context->globalScope;
 
 	FunctionTable  funcTable   = {};
-	SymbolTable    globalTable = {};
 	TypeTable      typeTable   = {};
 	ConstantsTable constTable  = {};
 	MacroTable     macroTable  = {};
 
 	context->funcTable   = &funcTable;
-	context->globalTable = &globalTable;
 	context->typeTable   = &typeTable;
 	context->constTable  = &constTable;
 	context->macroTable  = &macroTable;

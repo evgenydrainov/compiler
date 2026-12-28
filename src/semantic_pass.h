@@ -21,7 +21,6 @@ struct SemanticContext
 	Scope *globalScope;
 	Scope *currentScope;
 
-	SymbolTable    *globalTable;
 	FunctionTable  *funcTable;
 	TypeTable      *typeTable;
 	ConstantsTable *constTable;

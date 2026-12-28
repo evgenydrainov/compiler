@@ -6,6 +6,7 @@ enum EntityKind : u32
 {
 	EntityKind_Invalid,
 	EntityKind_LocalVar,
+	EntityKind_GlobalVar,
 };
 
 struct Scope;
