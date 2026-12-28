@@ -1,12 +1,13 @@
 #pragma once
 
 #include "base/base.h"
+#include "constant.h"
 
 enum EntityKind : u32
 {
-	EntityKind_Invalid,
 	EntityKind_LocalVar,
 	EntityKind_GlobalVar,
+	EntityKind_Constant,
 };
 
 struct Scope;
@@ -28,6 +29,8 @@ struct Entity
 			Type type;
 			int stackOffset;
 		} variable;
+
+		ConstantValue constant;
 	};
 };
 
@@ -99,4 +102,17 @@ DeclareEntity(Arena *arena, Scope *scope, EntityKind kind, string name, SourceLo
 	Append(&scope->entities, entity);
 
 	return entity;
+}
+
+inline char *
+GetEntityKindName(EntityKind kind)
+{
+	switch (kind)
+	{
+		case EntityKind_LocalVar:  return "local variable";
+		case EntityKind_GlobalVar: return "global variable";
+		case EntityKind_Constant:  return "constant";
+	}
+
+	return "<error>";
 }

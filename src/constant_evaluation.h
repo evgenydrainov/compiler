@@ -2,7 +2,6 @@
 
 #include "base/base.h"
 #include "semantic_pass.h"
-#include "constants_table.h"
 
 internal ConstantValue
 EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
@@ -245,41 +244,20 @@ EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
 		{
 			VarNode *node = As<VarNode>(baseNode);
 
-			Constant *constant = nullptr;
-
-			if (node->inferredType.kind == TypeKind_Unknown)
+			Entity *entity = LookupEntity(context->currentScope, node->name);
+			if (!entity)
 			{
-				constant = LookupConstant(context->constTable, node->name);
-			}
-			else
-			{
-				//
-				// If we're here, the symbol table already resolved this name to
-				// a local variable. Looking it up again in the constants table
-				// would incorrectly let a constant with the same name shadow
-				// the local variable.
-				//
-				// foo :: 1;
-				// main :: proc() {
-				//     foo := 2;
-				//     printf("%d\n", foo); // should print 2
-				// }
-				//
-				// TODO: Give variables and constants (and types, and functions)
-				// a shared scope system so lookup finds the innermost visible
-				// declaration of each name.
-				//
+				Error(context, node, "'%s': undeclared identifier", node->name);
+				break;
 			}
 
-			if (constant)
+			if (entity->kind != EntityKind_Constant)
 			{
-				result = constant->value;
+				Error(context, node, "'%s' is not a constant, but a %s", node->name, GetEntityKindName(entity->kind));
+				break;
 			}
-			else
-			{
-				Error(context, node, "'%s' is not a constant", node->name);
-				Note(context, node, "only constants declared with '::' can be used in a constant expression");
-			}
+
+			result = entity->constant;
 		} break;
 
 		case NodeKind_Cast:

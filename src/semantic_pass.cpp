@@ -1,9 +1,7 @@
 #include "semantic_pass.h"
 
-#include "symbol_table.h"
 #include "function_table.h"
 #include "type_table.h"
-#include "constants_table.h"
 #include "macro_table.h"
 #include "scope.h"
 #include "profiler.h"
@@ -903,11 +901,6 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 			{
 				switch (entity->kind)
 				{
-					default:
-					{
-						Assert(false);
-					} break;
-
 					case EntityKind_LocalVar:
 					case EntityKind_GlobalVar:
 					{
@@ -915,42 +908,39 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 						node->inferredType = entity->variable.type;
 						node->isGlobal = (entity->kind == EntityKind_GlobalVar);
 					} break;
-				}
 
-				break;
-			}
-
-			Constant *constant = LookupConstant(context->constTable, node->name);
-			if (constant)
-			{
-				switch (constant->value.kind)
-				{
-					case ConstantKind_Int64:
+					case EntityKind_Constant:
 					{
-						Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
-						newNode->inferredType.kind = TypeKind_Int64;
-						newNode->value = constant->value.int64Value;
-					} break;
+						switch (entity->constant.kind)
+						{
+							case ConstantKind_Int64:
+							{
+								Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
+								newNode->inferredType.kind = TypeKind_Int64;
+								newNode->value = entity->constant.int64Value;
+							} break;
 
-					case ConstantKind_Float32:
-					{
-						Float32LiteralNode *newNode = ReinterpretNode<Float32LiteralNode>(node);
-						newNode->inferredType.kind = TypeKind_Float32;
-						newNode->value = constant->value.float32Value;
-					} break;
+							case ConstantKind_Float32:
+							{
+								Float32LiteralNode *newNode = ReinterpretNode<Float32LiteralNode>(node);
+								newNode->inferredType.kind = TypeKind_Float32;
+								newNode->value = entity->constant.float32Value;
+							} break;
 
-					case ConstantKind_Float64:
-					{
-						Float64LiteralNode *newNode = ReinterpretNode<Float64LiteralNode>(node);
-						newNode->inferredType.kind = TypeKind_Float64;
-						newNode->value = constant->value.float64Value;
-					} break;
+							case ConstantKind_Float64:
+							{
+								Float64LiteralNode *newNode = ReinterpretNode<Float64LiteralNode>(node);
+								newNode->inferredType.kind = TypeKind_Float64;
+								newNode->value = entity->constant.float64Value;
+							} break;
 
-					case ConstantKind_Bool:
-					{
-						BoolLiteralNode *newNode = ReinterpretNode<BoolLiteralNode>(node);
-						newNode->inferredType.kind = TypeKind_Bool;
-						newNode->value = constant->value.boolValue;
+							case ConstantKind_Bool:
+							{
+								BoolLiteralNode *newNode = ReinterpretNode<BoolLiteralNode>(node);
+								newNode->inferredType.kind = TypeKind_Bool;
+								newNode->value = entity->constant.boolValue;
+							} break;
+						}
 					} break;
 				}
 
@@ -2396,29 +2386,27 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 		{
 			ConstantDeclNode *node = As<ConstantDeclNode>(baseNode);
 
-			if (!LookupConstant(context->constTable, node->name))
+			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_Constant, node->name, node->location);
+			if (!entity)
 			{
-				Constant *constant = DeclareConstant(context->constTable, node->name);
-
-				constant->value = EvaluateConstantExpression(node->expr, context);
-
-				Type valueType = {};
-				valueType.kind = ConstantKindToTypeKind(constant->value.kind);
-
-				if (node->type.kind != TypeKind_InferMe)
-				{
-					if (node->type.kind != valueType.kind)
-					{
-						Error(context, node,
-							  "cannot assign a value of type '%s' to a constant of type '%s'",
-							  TypeToString(valueType),
-							  TypeToString(node->type));
-					}
-				}
+				Error(context, node, "'%s' is already declared in this scope", node->name);
+				break;
 			}
-			else
+
+			entity->constant = EvaluateConstantExpression(node->expr, context);
+
+			Type valueType = {};
+			valueType.kind = ConstantKindToTypeKind(entity->constant.kind);
+
+			if (node->type.kind != TypeKind_InferMe)
 			{
-				Error(context, node, "redefinition of constant '%s'", node->name);
+				if (node->type.kind != valueType.kind)
+				{
+					Error(context, node,
+						  "cannot assign a value of type '%s' to a constant of type '%s'",
+						  TypeToString(valueType),
+						  TypeToString(node->type));
+				}
 			}
 		} break;
 
@@ -2572,12 +2560,10 @@ void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 
 	FunctionTable  funcTable   = {};
 	TypeTable      typeTable   = {};
-	ConstantsTable constTable  = {};
 	MacroTable     macroTable  = {};
 
 	context->funcTable   = &funcTable;
 	context->typeTable   = &typeTable;
-	context->constTable  = &constTable;
 	context->macroTable  = &macroTable;
 
 	BlockNode *program = As<BlockNode>(_program);

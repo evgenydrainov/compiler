@@ -4,10 +4,8 @@
 #include "parser.h"
 #include "stack_frame.h"
 
-struct SymbolTable;
 struct FunctionTable;
 struct TypeTable;
-struct ConstantsTable;
 struct MacroTable;
 
 struct CompileOptions;
@@ -23,7 +21,6 @@ struct SemanticContext
 
 	FunctionTable  *funcTable;
 	TypeTable      *typeTable;
-	ConstantsTable *constTable;
 	MacroTable     *macroTable;
 
 	ProcDeclNode *currentFunction;
