@@ -4,12 +4,98 @@
 
 enum EntityKind : u32
 {
+	EntityKind_Invalid,
+	EntityKind_LocalVar,
 };
+
+struct Scope;
+struct ProcDeclNode;
 
 struct Entity
 {
+	EntityKind kind;
+	string name;
+	SourceLocation location;
+
+	Scope *scope;
+	Entity *next;
+
+	union
+	{
+		struct
+		{
+			Type type;
+			int stackOffset;
+		} variable;
+	};
 };
 
 struct Scope
 {
+	Scope *parent;
+	ProcDeclNode *owner;
+
+	List<Entity> entities;
 };
+
+inline Scope *
+CreateScope(Arena *arena, Scope *parent, ProcDeclNode *owner)
+{
+	Scope *scope = PushStruct<Scope>(arena);
+
+	scope->parent = parent;
+	scope->owner = owner;
+
+	return scope;
+}
+
+inline Entity *
+LookupEntityInScope(Scope *scope, string name)
+{
+	for (auto *entity : scope->entities)
+	{
+		if (entity->name == name)
+		{
+			return entity;
+		}
+	}
+
+	return nullptr;
+}
+
+inline Entity *
+LookupEntity(Scope *scope, string name)
+{
+	while (scope)
+	{
+		Entity *entity = LookupEntityInScope(scope, name);
+		if (entity)
+		{
+			return entity;
+		}
+
+		scope = scope->parent;
+	}
+
+	return nullptr;
+}
+
+inline Entity *
+DeclareEntity(Arena *arena, Scope *scope, EntityKind kind, string name, SourceLocation location)
+{
+	if (LookupEntityInScope(scope, name))
+	{
+		return nullptr;
+	}
+
+	Entity *entity = PushStruct<Entity>(arena);
+
+	entity->kind = kind;
+	entity->name = name;
+	entity->location = location;
+	entity->scope = scope;
+
+	Append(&scope->entities, entity);
+
+	return entity;
+}

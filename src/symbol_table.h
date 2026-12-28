@@ -35,7 +35,7 @@ LookupSymbol(SymbolTable *table, string name, usize scopeStart)
 inline Symbol *
 DeclareSymbol(SymbolTable *table, string name, Type type, StackFrame *frame)
 {
-	int stackOffset = ReserveSpace(frame, type);
+	int stackOffset = AllocateStackSpace(frame, type);
 
 	Symbol *symbol = Append(&table->symbols, {});
 	symbol->name = name;
@@ -45,16 +45,16 @@ DeclareSymbol(SymbolTable *table, string name, Type type, StackFrame *frame)
 	return symbol;
 }
 
-inline int
-ReserveSpace(SymbolTable *table, Type type, StackFrame *frame)
-{
-	int stackOffset = ReserveSpace(frame, type);
-	return stackOffset;
-}
+//inline int
+//ReserveSpace(SymbolTable *table, Type type, StackFrame *frame)
+//{
+//	int stackOffset = AllocateStackSpace(frame, type);
+//	return stackOffset;
+//}
 
-inline void
-ClearTable(SymbolTable *table)
-{
-	table->symbols.count = 0;
-	table->scopeStart = 0;
-}
+//inline void
+//ClearTable(SymbolTable *table)
+//{
+//	table->symbols.count = 0;
+//	table->scopeStart = 0;
+//}

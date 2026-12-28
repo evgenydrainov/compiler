@@ -5,38 +5,51 @@
 #include "type_table.h"
 #include "constants_table.h"
 #include "macro_table.h"
+#include "scope.h"
 #include "profiler.h"
 #include "compiler.h"
 #include "constant_evaluation.h"
 #include "instantiate_macro.h"
 
-struct Scope
+struct ScopeState
 {
-	usize scopeStart;
-	usize numSymbols;
 	int stackSize;
 };
 
-internal Scope
-EnterScope(SymbolTable *symTable, StackFrame *frame)
+internal ScopeState
+EnterScope(SemanticContext *context)
 {
-	Scope scope = {};
+	ScopeState scopeState = {};
 
-	scope.numSymbols = symTable->symbols.count;
-	scope.stackSize = frame->stackSize;
-	scope.scopeStart = symTable->scopeStart;
+	scopeState.stackSize = context->frame.stackSize;
 
-	symTable->scopeStart = symTable->symbols.count;
+	context->currentScope = CreateScope(context->arena, context->currentScope, context->currentFunction);
 
-	return scope;
+	return scopeState;
 }
 
 internal void
-LeaveScope(SymbolTable *symTable, Scope scope, StackFrame *frame)
+LeaveScope(SemanticContext *context, ScopeState scopeState)
 {
-	symTable->symbols.count = scope.numSymbols;
-	frame->stackSize = scope.stackSize;
-	symTable->scopeStart = scope.scopeStart;
+	context->frame.stackSize = scopeState.stackSize;
+
+	context->currentScope = context->currentScope->parent;
+}
+
+internal Entity *
+DeclareLocalVar(SemanticContext *context, Node *node, string name, Type type)
+{
+	Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_LocalVar, name, node->location);
+	if (!entity)
+	{
+		Error(context, node, "'%s' is already declared in this scope", name);
+		return nullptr;
+	}
+
+	entity->variable.type = type;
+	entity->variable.stackOffset = AllocateStackSpace(&context->frame, type);
+
+	return entity;
 }
 
 internal void
@@ -47,14 +60,14 @@ AnalyzeBlock(Node *baseNode, SemanticContext *context)
 {
 	BlockNode *node = As<BlockNode>(baseNode);
 
-	Scope scope = EnterScope(context->symTable, &context->frame);
+	ScopeState scopeState = EnterScope(context);
 
 	for (Node *it : node->statements)
 	{
 		AnalyzeStatement(it, context);
 	}
 
-	LeaveScope(context->symTable, scope, &context->frame);
+	LeaveScope(context, scopeState);
 }
 
 internal bool
@@ -884,11 +897,13 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 		{
 			VarNode *node = As<VarNode>(baseNode);
 
-			Symbol *symbol = LookupSymbol(context->symTable, node->name, 0);
-			if (symbol)
+			Entity *entity = LookupEntity(context->currentScope, node->name);
+			if (entity)
 			{
-				node->stackOffset = symbol->stackOffset;
-				node->inferredType = symbol->type;
+				Assert(entity->kind == EntityKind_LocalVar);
+
+				node->stackOffset = entity->variable.stackOffset;
+				node->inferredType = entity->variable.type;
 
 				break;
 			}
@@ -930,7 +945,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 				break;
 			}
 
-			symbol = LookupSymbol(context->globalTable, node->name, 0);
+			Symbol *symbol = LookupSymbol(context->globalTable, node->name, 0);
 			if (symbol)
 			{
 				node->inferredType = symbol->type;
@@ -1083,7 +1098,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 			}
 			else
 			{
-				node->calleeSlotOffset = ReserveSpace(context->symTable, node->callee->inferredType, &context->frame);
+				node->calleeSlotOffset = AllocateStackSpace(&context->frame, node->callee->inferredType);
 			}
 
 			bool good = ((node->signature->isVariadic)
@@ -1139,7 +1154,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 				{
 					if (!IsRegisterSized(node->signature->params[i].type))
 					{
-						expr->paramCopyOffset = ReserveSpace(context->symTable, node->signature->params[i].type, &context->frame);
+						expr->paramCopyOffset = AllocateStackSpace(&context->frame, node->signature->params[i].type);
 					}
 				}
 				else
@@ -1162,12 +1177,12 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 			{
 				// TODO: is this alignment correct?
 				context->frame.stackSize = (int)AlignForward(context->frame.stackSize, 16);
-				node->returnSlotOffset = ReserveSpace(context->symTable, node->inferredType, &context->frame);
+				node->returnSlotOffset = AllocateStackSpace(&context->frame, node->inferredType);
 			}
 			else if (node->inferredType.kind == TypeKind_Struct || node->inferredType.kind == TypeKind_Array)
 			{
 				// Field access and subscripting need an address even for register returns.
-				node->returnSlotOffset = ReserveSpace(context->symTable, node->inferredType, &context->frame);
+				node->returnSlotOffset = AllocateStackSpace(&context->frame, node->inferredType);
 			}
 		} break;
 
@@ -1578,27 +1593,25 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 				break;
 			}
 
-			if (LookupSymbol(context->symTable, node->name, context->symTable->scopeStart))
+			Entity *entity = DeclareLocalVar(context, node, node->name, node->type);
+			if (!entity)
 			{
-				Error(context, node, "variable '%s' is already declared in this scope", node->name);
 				break;
 			}
 
-			Symbol *symbol = DeclareSymbol(context->symTable, node->name, node->type, &context->frame);
-
-			node->stackOffset = symbol->stackOffset;
+			node->stackOffset = entity->variable.stackOffset;
 
 			if (node->expr)
 			{
-				if (!CanImplicitlyCast(&symbol->type, node->expr, context))
+				if (!CanImplicitlyCast(&entity->variable.type, node->expr, context))
 				{
 					if (!IsPoisoned(node->expr->inferredType)
-						&& !IsPoisoned(symbol->type))
+						&& !IsPoisoned(entity->variable.type))
 					{
 						Error(context, node->expr,
 							  "cannot initialize '%s' of type '%s' with a value of type '%s'",
 							  node->name,
-							  TypeToString(symbol->type),
+							  TypeToString(entity->variable.type),
 							  TypeToString(node->expr->inferredType));
 					}
 				}
@@ -1687,7 +1700,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 		{
 			ForNode *node = As<ForNode>(baseNode);
 
-			Scope scope = EnterScope(context->symTable, &context->frame);
+			ScopeState scopeState = EnterScope(context);
 
 			if (node->init)
 			{
@@ -1721,7 +1734,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 
 			context->currentLoop = saveCurrentLoop;
 
-			LeaveScope(context->symTable, scope, &context->frame);
+			LeaveScope(context, scopeState);
 		} break;
 
 		case NodeKind_Block:
@@ -2031,12 +2044,13 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 				ResolveType(&param->type, context, param);
 			}
 
-			// clear the symbol table for every function
-			ClearTable(context->symTable);
 			// clear the stack frame for every function
 			context->frame = {};
 
-			Scope scope = EnterScope(context->symTable, &context->frame);
+			ProcDeclNode *saveCurrentFunction = context->currentFunction;
+			context->currentFunction = node;
+
+			ScopeState scopeState = EnterScope(context);
 
 			if (!IsRegisterSized(node->returnType))
 			{
@@ -2047,7 +2061,7 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 				voidPtrType.pointee = &voidType;
 
 				// declare the hidden struct pointer, which is the first argument
-				int stackOffset = ReserveSpace(context->symTable, voidPtrType, &context->frame);
+				int stackOffset = AllocateStackSpace(&context->frame, voidPtrType);
 
 				// TODO: [rbp - 8] is hardcoded everywhere else
 				Assert(stackOffset == 8);
@@ -2079,19 +2093,12 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 
 			for (auto *param : node->params)
 			{
-				if (!LookupSymbol(context->symTable, param->name, 0))
+				Entity *paramEntity = DeclareLocalVar(context, param, param->name, param->type);
+				if (paramEntity)
 				{
-					Symbol *symbol = DeclareSymbol(context->symTable, param->name, param->type, &context->frame);
-					param->stackOffset = symbol->stackOffset;
-				}
-				else
-				{
-					Error(context, param, "parameter '%s' is already declared", param->name);
+					param->stackOffset = paramEntity->variable.stackOffset;
 				}
 			}
-
-			ProcDeclNode *saveCurrentFunction = context->currentFunction;
-			context->currentFunction = node;
 
 			if (node->body)
 			{
@@ -2112,7 +2119,7 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 
 			context->currentFunction = saveCurrentFunction;
 
-			LeaveScope(context->symTable, scope, &context->frame);
+			LeaveScope(context, scopeState);
 
 			Function *function = LookupFunction(context->funcTable, node->name);
 			node->function = function;
@@ -2557,15 +2564,16 @@ void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 {
 	PROFILE_FUNCTION();
 
+	context->globalScope = CreateScope(arena, nullptr, nullptr);
+	context->currentScope = context->globalScope;
+
 	FunctionTable  funcTable   = {};
-	SymbolTable    symTable    = {};
 	SymbolTable    globalTable = {};
 	TypeTable      typeTable   = {};
 	ConstantsTable constTable  = {};
 	MacroTable     macroTable  = {};
 
 	context->funcTable   = &funcTable;
-	context->symTable    = &symTable;
 	context->globalTable = &globalTable;
 	context->typeTable   = &typeTable;
 	context->constTable  = &constTable;

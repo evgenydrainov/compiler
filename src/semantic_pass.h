@@ -12,11 +12,15 @@ struct MacroTable;
 
 struct CompileOptions;
 
+struct Scope;
+
 struct SemanticContext
 {
 	StackFrame frame;
 
-	SymbolTable    *symTable;
+	Scope *globalScope;
+	Scope *currentScope;
+
 	SymbolTable    *globalTable;
 	FunctionTable  *funcTable;
 	TypeTable      *typeTable;

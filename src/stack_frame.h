@@ -10,7 +10,7 @@ struct StackFrame
 };
 
 inline int
-ReserveSpace(StackFrame *frame, Type type)
+AllocateStackSpace(StackFrame *frame, Type type)
 {
 	int size = SizeOfType(type);
 	
