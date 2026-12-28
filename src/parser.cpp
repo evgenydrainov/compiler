@@ -1392,6 +1392,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 
 	ProcDeclNode *node = MakeNode<ProcDeclNode>(parser->current.location, arena);
 	node->name = functionName;
+	node->stackSize = -1;
 
 	ExpectToken(parser, lexer, TokenKind_Proc);
 

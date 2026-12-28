@@ -1,6 +1,6 @@
 #include "codegen.h"
 #include "profiler.h"
-#include "function_table.h"
+#include "function.h"
 
 template <typename... Args>
 internal void

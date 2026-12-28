@@ -35,7 +35,7 @@ add_executable(
     src/compiler.natvis
     src/constant_evaluation.h
     src/constant.h
-    src/function_table.h
+    src/function.h
     src/instantiate_macro.cpp
     src/instantiate_macro.h
     src/lexer.cpp

@@ -2,6 +2,7 @@
 
 #include "base/base.h"
 #include "constant.h"
+#include "function.h"
 
 enum EntityKind : u32
 {
@@ -9,6 +10,7 @@ enum EntityKind : u32
 	EntityKind_GlobalVar,
 	EntityKind_Constant,
 	EntityKind_Macro,
+	EntityKind_Function,
 };
 
 struct Scope;
@@ -35,6 +37,8 @@ struct Entity
 		ConstantValue constant;
 
 		MacroDeclNode *macroDecl;
+
+		Function function;
 	};
 };
 
@@ -103,6 +107,11 @@ DeclareEntity(Arena *arena, Scope *scope, EntityKind kind, string name, SourceLo
 	entity->location = location;
 	entity->scope = scope;
 
+	if (kind == EntityKind_Function)
+	{
+		entity->function.frameSize = -1;
+	}
+
 	Append(&scope->entities, entity);
 
 	return entity;
@@ -117,6 +126,7 @@ GetEntityKindName(EntityKind kind)
 		case EntityKind_GlobalVar: return "global variable";
 		case EntityKind_Constant:  return "constant";
 		case EntityKind_Macro:     return "macro";
+		case EntityKind_Function:  return "function";
 	}
 
 	return "<error>";

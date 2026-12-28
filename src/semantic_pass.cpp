@@ -1,6 +1,5 @@
 #include "semantic_pass.h"
 
-#include "function_table.h"
 #include "type_table.h"
 #include "scope.h"
 #include "profiler.h"
@@ -964,26 +963,23 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 							newNode->macroDecl = entity->macroDecl;
 						}
 					} break;
+
+					case EntityKind_Function:
+					{
+						entity->function.numTimesReferenced++;
+
+						ProcRefNode *newNode = ReinterpretNode<ProcRefNode>(node);
+						newNode->linkName = entity->function.linkName;
+						newNode->function = &entity->function;
+						newNode->inferredType.kind = TypeKind_Proc;
+						newNode->inferredType.procInfo = entity->function.info;
+					} break;
 				}
-
-				break;
 			}
-
-			Function *function = LookupFunction(context->funcTable, node->name);
-			if (function)
+			else
 			{
-				function->numTimesReferenced++;
-
-				ProcRefNode *newNode = ReinterpretNode<ProcRefNode>(node);
-				newNode->linkName = function->linkName;
-				newNode->function = function;
-				newNode->inferredType.kind = TypeKind_Proc;
-				newNode->inferredType.procInfo = function->info;
-
-				break;
+				Error(context, node, "'%s': undeclared identifier", node->name);
 			}
-
-			Error(context, node, "'%s': undeclared identifier", node->name);
 		} break;
 
 		case NodeKind_Call:
@@ -2090,14 +2086,17 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 
 			LeaveScope(context, scopeState);
 
-			Function *function = LookupFunction(context->funcTable, node->name);
-			node->function = function;
+			Entity *entity = LookupEntity(context->currentScope, node->name);
+			Assert(entity);
+			Assert(entity->kind == EntityKind_Function);
+
+			node->function = &entity->function;
 
 			if (node->body)
 			{
 				int stackSize = (int)AlignForward(context->frame.maxStackSize, 16);
 				node->stackSize = stackSize;
-				function->frameSize = stackSize;
+				entity->function.frameSize = stackSize;
 			}
 		} break;
 
@@ -2179,33 +2178,34 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				ResolveType(&param->type, context, node);
 			}
 
-			if (!LookupFunction(context->funcTable, node->name))
+			Entity *entity = DeclareEntity(arena, context->currentScope, EntityKind_Function, node->name, node->location);
+			if (!entity)
 			{
-				Function *function = DeclareFunction(context->funcTable, node->name);
-				function->linkName = node->linkName;
-				function->declaration = node;
-
-				function->info = PushStruct<ProcInfo>(arena);
-				function->info->returnType = node->returnType;
-				function->info->isVariadic = node->isVariadic;
-				function->info->isForeign = node->isForeign;
-				function->info->isCoroutine = node->isCoroutine;
-				function->info->params = PushSlice<ParamInfo>(arena, node->params.count);
-
-				for (usize i = 0; i < node->params.count; i++)
-				{
-					function->info->params[i].type = node->params[i]->type;
-
-					if (function->info->params[i].type.kind == TypeKind_InferMe)
-					{
-						// TODO: fix this
-						Error(context, node, "cannot use type inference for default function arguments");
-					}
-				}
+				Error(context, node, "'%s' is already declated in this scope", node->name);
+				break;
 			}
-			else
+
+			Function *function = &entity->function;
+
+			function->linkName = node->linkName;
+			function->declaration = node;
+
+			function->info = PushStruct<ProcInfo>(arena);
+			function->info->returnType = node->returnType;
+			function->info->isVariadic = node->isVariadic;
+			function->info->isForeign = node->isForeign;
+			function->info->isCoroutine = node->isCoroutine;
+			function->info->params = PushSlice<ParamInfo>(arena, node->params.count);
+
+			for (usize i = 0; i < node->params.count; i++)
 			{
-				Error(context, node, "redefinition of procedure '%s'", node->name);
+				function->info->params[i].type = node->params[i]->type;
+
+				if (function->info->params[i].type.kind == TypeKind_InferMe)
+				{
+					// TODO: fix this
+					Error(context, node, "cannot use type inference for default function arguments");
+				}
 			}
 		} break;
 
@@ -2533,10 +2533,8 @@ void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 	context->globalScope = CreateScope(arena, nullptr, nullptr);
 	context->currentScope = context->globalScope;
 
-	FunctionTable  funcTable   = {};
 	TypeTable      typeTable   = {};
 
-	context->funcTable   = &funcTable;
 	context->typeTable   = &typeTable;
 
 	BlockNode *program = As<BlockNode>(_program);
