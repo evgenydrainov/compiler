@@ -6,7 +6,6 @@
 
 struct FunctionTable;
 struct TypeTable;
-struct MacroTable;
 
 struct CompileOptions;
 
@@ -21,7 +20,6 @@ struct SemanticContext
 
 	FunctionTable  *funcTable;
 	TypeTable      *typeTable;
-	MacroTable     *macroTable;
 
 	ProcDeclNode *currentFunction;
 

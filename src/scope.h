@@ -8,10 +8,12 @@ enum EntityKind : u32
 	EntityKind_LocalVar,
 	EntityKind_GlobalVar,
 	EntityKind_Constant,
+	EntityKind_Macro,
 };
 
 struct Scope;
 struct ProcDeclNode;
+struct MacroDeclNode;
 
 struct Entity
 {
@@ -31,6 +33,8 @@ struct Entity
 		} variable;
 
 		ConstantValue constant;
+
+		MacroDeclNode *macroDecl;
 	};
 };
 
@@ -112,6 +116,7 @@ GetEntityKindName(EntityKind kind)
 		case EntityKind_LocalVar:  return "local variable";
 		case EntityKind_GlobalVar: return "global variable";
 		case EntityKind_Constant:  return "constant";
+		case EntityKind_Macro:     return "macro";
 	}
 
 	return "<error>";

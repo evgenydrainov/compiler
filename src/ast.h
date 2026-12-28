@@ -141,7 +141,6 @@ GetUnaryOpSymbol(UnaryOp op)
 }
 
 struct Function;
-struct Macro;
 
 struct Node
 {
@@ -495,7 +494,7 @@ struct MacroRefNode : public Node
 {
 	static constexpr NodeKind KIND = NodeKind_MacroRef;
 
-	Macro *macro;
+	MacroDeclNode *macroDecl;
 };
 
 struct ProxyNode : public Node

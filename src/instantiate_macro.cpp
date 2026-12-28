@@ -30,7 +30,7 @@ Node *InstantiateMacro(Node *baseNode, InstantiateContext *context)
 	}
 
 	Arena *arena = context->arena;
-	MacroDeclNode *decl = context->decl;
+	MacroDeclNode *macroDecl = context->macroDecl;
 
 	switch (baseNode->kind)
 	{
@@ -74,13 +74,13 @@ Node *InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			result->type = node->type;
 			result->isUninitialized = node->isUninitialized;
 
-			if (decl)
+			if (macroDecl)
 			{
-				for (int i = 0; i < decl->params.count; i++)
+				for (int i = 0; i < macroDecl->params.count; i++)
 				{
-					if (decl->params[i]->name == node->name)
+					if (macroDecl->params[i]->name == node->name)
 					{
-						if (decl->dontBind
+						if (macroDecl->dontBind
 							&& context->arguments[i]->kind == NodeKind_Var)
 						{
 							result->name = As<VarNode>(context->arguments[i])->name;
@@ -103,16 +103,16 @@ Node *InstantiateMacro(Node *baseNode, InstantiateContext *context)
 
 			VarNode *node = As<VarNode>(baseNode);
 
-			if (decl)
+			if (macroDecl)
 			{
-				for (int i = 0; i < decl->params.count; i++)
+				for (int i = 0; i < macroDecl->params.count; i++)
 				{
-					if (decl->params[i]->name == node->name)
+					if (macroDecl->params[i]->name == node->name)
 					{
-						if (decl->dontBind)
+						if (macroDecl->dontBind)
 						{
 							InstantiateContext context2 = *context;
-							context2.decl = nullptr;
+							context2.macroDecl = nullptr;
 
 							Node *result = InstantiateMacro(context->arguments[i], &context2);
 
@@ -537,7 +537,7 @@ Node *InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			MacroRefNode *node = As<MacroRefNode>(baseNode);
 
 			MacroRefNode *result = CopyBaseFields<MacroRefNode>(node, arena);
-			result->macro = node->macro;
+			result->macroDecl = node->macroDecl;
 
 			return result;
 		} break;

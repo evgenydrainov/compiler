@@ -40,7 +40,6 @@ add_executable(
     src/instantiate_macro.h
     src/lexer.cpp
     src/lexer.h
-    src/macro_table.h
     src/main.cpp
     src/microsoft_craziness.h
     src/parser.cpp

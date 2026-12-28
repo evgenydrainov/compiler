@@ -2,7 +2,6 @@
 
 #include "function_table.h"
 #include "type_table.h"
-#include "macro_table.h"
 #include "scope.h"
 #include "profiler.h"
 #include "compiler.h"
@@ -942,6 +941,29 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 							} break;
 						}
 					} break;
+
+					case EntityKind_Macro:
+					{
+						if (entity->macroDecl->isExpressionMacro)
+						{
+							InstantiateContext instContext = {};
+							instContext.arena = context->arena;
+							instContext.macroDecl = entity->macroDecl;
+							instContext.uniqueId = ++context->macroInstantiationUniqueId;
+
+							Node *instantiated = InstantiateMacro(entity->macroDecl->body, &instContext);
+
+							ProxyNode *newNode = ReinterpretNode<ProxyNode>(node);
+							newNode->proxy = instantiated;
+
+							AnalyzeExpression(newNode, context, expectedType);
+						}
+						else
+						{
+							MacroRefNode *newNode = ReinterpretNode<MacroRefNode>(node);
+							newNode->macroDecl = entity->macroDecl;
+						}
+					} break;
 				}
 
 				break;
@@ -961,51 +983,6 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 				break;
 			}
 
-			Macro *macro = LookupMacro(context->macroTable, node->name);
-			if (macro)
-			{
-				if (macro->decl->isExpressionMacro)
-				{
-					InstantiateContext instContext = {};
-					instContext.arena = context->arena;
-					instContext.decl = macro->decl;
-					instContext.uniqueId = ++context->macroInstantiationUniqueId;
-
-					Node *instantiated = InstantiateMacro(macro->decl->body, &instContext);
-
-#if 1
-					ProxyNode *newNode = ReinterpretNode<ProxyNode>(node);
-					newNode->proxy = instantiated;
-
-					AnalyzeExpression(newNode, context, expectedType);
-#else
-					usize destSize = SizeOfNode(node->kind);
-					usize sourceSize = SizeOfNode(instantiated->kind);
-
-					Assert(destSize >= sourceSize);
-
-					SourceLocation location = node->location;
-					Node *next = node->next;
-
-					MemCpy(node, instantiated, sourceSize);
-
-					node->location = location;
-					node->next = next;
-
-					AnalyzeExpression(node, context, expectedType);
-#endif
-
-					break;
-				}
-				else
-				{
-					MacroRefNode *newNode = ReinterpretNode<MacroRefNode>(node);
-					newNode->macro = macro;
-
-					break;
-				}
-			}
-
 			Error(context, node, "'%s': undeclared identifier", node->name);
 		} break;
 
@@ -1017,17 +994,17 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 
 			if (node->callee->kind == NodeKind_MacroRef)
 			{
-				Macro *macro = As<MacroRefNode>(node->callee)->macro;
+				MacroDeclNode *macroDecl = As<MacroRefNode>(node->callee)->macroDecl;
 
 				InstantiateContext instContext = {};
 				instContext.arena = context->arena;
-				instContext.decl = macro->decl;
+				instContext.macroDecl = macroDecl;
 				instContext.uniqueId = ++context->macroInstantiationUniqueId;
 				instContext.arguments = node->arguments;
 
 				List<Node> statements = {};
 
-				if (!macro->decl->dontBind)
+				if (!macroDecl->dontBind)
 				{
 					for (int i = 0; i < node->arguments.count; i++)
 					{
@@ -1043,7 +1020,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 				}
 
 				{
-					Node *instantiated = InstantiateMacro(macro->decl->body, &instContext);
+					Node *instantiated = InstantiateMacro(macroDecl->body, &instContext);
 					Append(&statements, instantiated);
 				}
 
@@ -1852,11 +1829,13 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 		{
 			RangeBasedForNode *node = As<RangeBasedForNode>(baseNode);
 
-			Macro *macro = LookupMacro(context->macroTable,
-									   (node->inclusiveUpperBound
-										? string{"__range_based_for_expansion_inclusive"}
-										: string{"__range_based_for_expansion_exclusive"}));
-			Assert(macro);
+			string macroName = (node->inclusiveUpperBound
+								? string{"__range_based_for_expansion_inclusive"}
+								: string{"__range_based_for_expansion_exclusive"});
+
+			Entity *macroEntity = LookupEntity(context->currentScope, macroName);
+			Assert(macroEntity);
+			Assert(macroEntity->kind == EntityKind_Macro);
 
 			Node *itExpr = MakeVarNode(node->location, node->iteratorName, context->arena);
 
@@ -1870,11 +1849,11 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 
 			InstantiateContext instContext = {};
 			instContext.arena = context->arena;
-			instContext.decl = macro->decl;
+			instContext.macroDecl = macroEntity->macroDecl;
 			instContext.uniqueId = ++context->macroInstantiationUniqueId;
 			instContext.arguments = arguments;
 
-			Node *instantiated = InstantiateMacro(macro->decl->body, &instContext);
+			Node *instantiated = InstantiateMacro(macroEntity->macroDecl->body, &instContext);
 
 			BlockNode *newNode = ReinterpretNode<BlockNode>(node);
 			Append(&newNode->statements, instantiated);
@@ -1886,16 +1865,13 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 		{
 			ForeachNode *node = As<ForeachNode>(baseNode);
 
-			Macro *macro;
-			if (node->iterateByPointer)
-			{
-				macro = LookupMacro(context->macroTable, "__foreach_expansion_by_pointer");
-			}
-			else
-			{
-				macro = LookupMacro(context->macroTable, "__foreach_expansion_by_value");
-			}
-			Assert(macro);
+			string macroName = (node->iterateByPointer
+								? string{"__foreach_expansion_by_pointer"}
+								: string{"__foreach_expansion_by_value"});
+
+			Entity *macroEntity = LookupEntity(context->currentScope, macroName);
+			Assert(macroEntity);
+			Assert(macroEntity->kind == EntityKind_Macro);
 
 			Node *itExpr = MakeVarNode(node->location, node->iteratorName, context->arena);
 
@@ -1911,11 +1887,11 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 
 			InstantiateContext instContext = {};
 			instContext.arena = context->arena;
-			instContext.decl = macro->decl;
+			instContext.macroDecl = macroEntity->macroDecl;
 			instContext.uniqueId = ++context->macroInstantiationUniqueId;
 			instContext.arguments = arguments;
 
-			Node *instantiated = InstantiateMacro(macro->decl->body, &instContext);
+			Node *instantiated = InstantiateMacro(macroEntity->macroDecl->body, &instContext);
 
 			BlockNode *newNode = ReinterpretNode<BlockNode>(node);
 			Append(&newNode->statements, instantiated);
@@ -2435,15 +2411,14 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 		{
 			MacroDeclNode *node = As<MacroDeclNode>(baseNode);
 
-			if (!LookupMacro(context->macroTable, node->name))
+			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_Macro, node->name, node->location);
+			if (!entity)
 			{
-				Macro *macro = DeclareMacro(context->macroTable, node->name);
-				macro->decl = node;
+				Error(context, node, "'%s' is already declared in this scope", node->name);
+				break;
 			}
-			else
-			{
-				Error(context, node, "redefinition of macro '%s'", node->name);
-			}
+
+			entity->macroDecl = node;
 		} break;
 
 		case NodeKind_Typedef:
@@ -2560,11 +2535,9 @@ void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 
 	FunctionTable  funcTable   = {};
 	TypeTable      typeTable   = {};
-	MacroTable     macroTable  = {};
 
 	context->funcTable   = &funcTable;
 	context->typeTable   = &typeTable;
-	context->macroTable  = &macroTable;
 
 	BlockNode *program = As<BlockNode>(_program);
 

@@ -6,7 +6,7 @@
 struct InstantiateContext
 {
 	Arena *arena;
-	MacroDeclNode *decl;
+	MacroDeclNode *macroDecl;
 	int uniqueId;
 
 	slice<Node *> arguments;
