@@ -52,7 +52,8 @@
 	X(Typedef) \
 	X(Embed) \
 	X(StaticIf) \
-	X(CompileOption)
+	X(CompileOption) \
+	X(TypeRef)
 
 #define GENERATE_NODE_KIND_ENUM(Name) NodeKind_##Name,
 
@@ -574,6 +575,13 @@ struct CompileOptionNode : public Node
 
 	CompileOptionKind optionKind;
 	string libPath;
+};
+
+struct TypeRefNode : public Node
+{
+	static constexpr NodeKind KIND = NodeKind_TypeRef;
+
+	Type *type;
 };
 
 template <typename T>

@@ -986,7 +986,8 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 
 					case EntityKind_Type:
 					{
-						Assert(false);
+						TypeRefNode *newNode = ReinterpretNode<TypeRefNode>(node);
+						newNode->type = &entity->type;
 					} break;
 				}
 			}
@@ -1227,47 +1228,21 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 					else
 					{
 						Error(context, node, "enum '%s' has no enumerator '%s'",
-							  expectedType.enumInfo->name,
-							  node->fieldName);
+							  expectedType.enumInfo->name, node->fieldName);
 					}
 				}
-				else if (expectedType.kind == TypeKind_Unknown
-						 || expectedType.kind == TypeKind_InferMe)
+				else if (expectedType.kind == TypeKind_Unknown || expectedType.kind == TypeKind_InferMe)
 				{
-					Error(context, node, "cannot infer the enum type of '.%s' here",
-						  node->fieldName);
-					Note(context, node,
-						 "there is no expected enum type in this context, write the enum name explicitly");
+					Error(context, node, "cannot infer the enum type of '.%s' here", node->fieldName);
+					Note(context, node, "there is no expected enum type in this context, write the enum name explicitly");
 				}
 				else
 				{
 					Error(context, node, "cannot use '.%s' here: expected type is '%s', not an enum",
-						  node->fieldName,
-						  TypeToString(expectedType));
+						  node->fieldName, TypeToString(expectedType));
 				}
 
 				break;
-			}
-
-			if (node->expr->kind == NodeKind_Var)
-			{
-				Entity *entity = LookupEntity(context->currentScope, As<VarNode>(node->expr)->name);
-				if (entity && entity->kind == EntityKind_Type && entity->type.kind == TypeKind_Enum)
-				{
-					EnumeratorInfo *enumerator = FindEnumerator(entity->type.enumInfo, node->fieldName);
-					if (enumerator)
-					{
-						Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
-						newNode->inferredType = entity->type;
-						newNode->value = enumerator->value;
-					}
-					else
-					{
-						Error(context, node, "enum '%s' has no enumerator '%s'", entity->type.name, node->fieldName);
-					}
-
-					break;
-				}
 			}
 
 			AnalyzeExpression(node->expr, context);
@@ -1287,10 +1262,40 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 					else
 					{
 						Error(context, node, "unable to retrieve the frame size of this function");
+						Note(context, node, "out of order compilation is not implemented");
 					}
-
-					break;
 				}
+				else
+				{
+					Error(context, node, "this entity has no field '%s'", node->fieldName);
+				}
+
+				break;
+			}
+
+			if (node->expr->kind == NodeKind_TypeRef)
+			{
+				Type *type = As<TypeRefNode>(node->expr)->type;
+				if (type->kind == TypeKind_Enum)
+				{
+					EnumeratorInfo *enumerator = FindEnumerator(type->enumInfo, node->fieldName);
+					if (enumerator)
+					{
+						Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
+						newNode->inferredType = *type;
+						newNode->value = enumerator->value;
+					}
+					else
+					{
+						Error(context, node, "enum '%s' has no enumerator '%s'", type->name, node->fieldName);
+					}
+				}
+				else
+				{
+					Error(context, node, "this entity has no field '%s'", node->fieldName);
+				}
+
+				break;
 			}
 
 			auto HandleField = [&](Type *type) -> void

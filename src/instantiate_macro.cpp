@@ -581,6 +581,18 @@ Node *InstantiateMacro(Node *baseNode, InstantiateContext *context)
 			return result;
 		} break;
 
+		case NodeKind_TypeRef:
+		{
+			static_assert(sizeof(TypeRefNode) == 96);
+
+			TypeRefNode *node = As<TypeRefNode>(baseNode);
+
+			TypeRefNode *result = CopyBaseFields<TypeRefNode>(node, arena);
+			result->type = node->type;
+
+			return result;
+		} break;
+
 		case NodeKind_ProcDecl:
 		case NodeKind_Param:
 		case NodeKind_StructDecl:
