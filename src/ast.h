@@ -141,6 +141,7 @@ GetUnaryOpSymbol(UnaryOp op)
 }
 
 struct Function;
+struct Entity;
 
 struct Node
 {
@@ -326,6 +327,7 @@ struct StructDeclNode : public Node
 
 	string name;
 	List<StructFieldDeclNode> fields;
+	Entity *entity;
 };
 
 struct FieldAccessNode : public Node
@@ -384,6 +386,7 @@ struct EnumDeclNode : public Node
 	string name;
 	List<EnumeratorDeclNode> enumerators;
 	Type underlyingType;
+	Entity *entity;
 };
 
 struct CastNode : public Node

@@ -35,7 +35,7 @@ main :: proc() -> int
 		UpdateGame(&game, delta);
 
 		BeginDrawing();
-		ClearBackground(Color(0,0,0,255));
+		ClearBackground(ColorFromRGBA(0,0,0,255));
 
 		DrawGame(&game);
 

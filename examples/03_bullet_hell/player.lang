@@ -152,8 +152,8 @@ DrawPlayer :: proc(player: *Player)
 	if (player.hitbox_alpha > 0)
 	{
 		// draw hitbox sprite
-		color := vec4(1,1,1,player.hitbox_alpha);
+		color := make_vec4(1,1,1,player.hitbox_alpha);
 		scale := EaseOutBack(player.hitbox_alpha);
-		DrawSpriteExt(.hitbox, 0, player.pos, vec2(scale,scale), 100*time, color);
+		DrawSpriteExt(.hitbox, 0, player.pos, make_vec2(scale,scale), 100*time, color);
 	}
 }

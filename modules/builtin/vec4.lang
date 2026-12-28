@@ -1,6 +1,6 @@
 __builtin_vec4 :: #type [4]f32;
 
-vec4 :: proc(x: f32, y: f32, z: f32, w: f32) -> __builtin_vec4
+make_vec4 :: proc(x: f32, y: f32, z: f32, w: f32) -> __builtin_vec4
 {
 	result: __builtin_vec4 = ---;
 	result.x = x;

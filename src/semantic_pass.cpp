@@ -1,6 +1,5 @@
 #include "semantic_pass.h"
 
-#include "type_table.h"
 #include "scope.h"
 #include "profiler.h"
 #include "compiler.h"
@@ -124,19 +123,26 @@ ResolveType(Type *type, SemanticContext *context, Node *nodeForError)
 				break;
 			}
 
-			Type *foundType = LookupType(context->typeTable, type->name);
-
-			if (foundType)
+			Entity *entity = LookupEntity(context->currentScope, type->name);
+			if (entity)
 			{
-				//
-				// NOTE: foundType->structInfo can be still be null. If it is,
-				// then it's a forward-declared type.
-				//
-				*type = *foundType;
+				if (entity->kind == EntityKind_Type)
+				{
+					//
+					// NOTE: structInfo can be still be null. If it is, then
+					// it's a forward-declared type.
+					//
+					*type = entity->type;
+				}
+				else
+				{
+					Error(context, nodeForError, "'%s' is not a type, but a %s", type->name, GetEntityKindName(entity->kind));
+					type->kind = TypeKind_Unknown;
+				}
 			}
 			else
 			{
-				Error(context, nodeForError, "undeclared type '%s'", type->name);
+				Error(context, nodeForError, "'%s': undeclared identifier", type->name);
 				type->kind = TypeKind_Unknown;
 			}
 		} break;
@@ -149,7 +155,10 @@ ResolveType(Type *type, SemanticContext *context, Node *nodeForError)
 				break;
 			}
 
-			// not sure if this path is ever taken
+			//
+			// Not sure if we ever reach here. If we do, then just do the same
+			// thing as the TypeKind_Struct case
+			//
 
 			Assert(false);
 		} break;
@@ -974,6 +983,11 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 						newNode->inferredType.kind = TypeKind_Proc;
 						newNode->inferredType.procInfo = entity->function.info;
 					} break;
+
+					case EntityKind_Type:
+					{
+						Assert(false);
+					} break;
 				}
 			}
 			else
@@ -1237,21 +1251,19 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 
 			if (node->expr->kind == NodeKind_Var)
 			{
-				Type *type = LookupType(context->typeTable, As<VarNode>(node->expr)->name);
-				if (type && type->kind == TypeKind_Enum)
+				Entity *entity = LookupEntity(context->currentScope, As<VarNode>(node->expr)->name);
+				if (entity && entity->kind == EntityKind_Type && entity->type.kind == TypeKind_Enum)
 				{
-					EnumeratorInfo *enumerator = FindEnumerator(type->enumInfo, node->fieldName);
+					EnumeratorInfo *enumerator = FindEnumerator(entity->type.enumInfo, node->fieldName);
 					if (enumerator)
 					{
 						Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
-						newNode->inferredType = *type;
+						newNode->inferredType = entity->type;
 						newNode->value = enumerator->value;
 					}
 					else
 					{
-						Error(context, node, "enum '%s' has no enumerator '%s'",
-							  type->name,
-							  node->fieldName);
+						Error(context, node, "enum '%s' has no enumerator '%s'", entity->type.name, node->fieldName);
 					}
 
 					break;
@@ -2127,32 +2139,34 @@ ForwardDeclarePass(Node *baseNode, SemanticContext *context, Arena *arena)
 		{
 			StructDeclNode *node = As<StructDeclNode>(baseNode);
 
-			if (LookupType(context->typeTable, node->name))
+			Entity *entity = DeclareEntity(arena, context->currentScope, EntityKind_Type, node->name, node->location);
+			if (entity)
 			{
-				Error(context, node,
-					  "cannot declare struct '%s': a type with this name already exists",
-					  node->name);
-				break;
+				entity->type.kind = TypeKind_Struct;
+				entity->type.name = node->name;
+				node->entity = entity;
 			}
-
-			Type *type = DeclareType(context->typeTable, node->name);
-			type->kind = TypeKind_Struct;
+			else
+			{
+				Error(context, node, "'%s' is already declared in this scope", node->name);
+			}
 		} break;
 
 		case NodeKind_EnumDecl:
 		{
 			EnumDeclNode *node = As<EnumDeclNode>(baseNode);
 
-			if (LookupType(context->typeTable, node->name))
+			Entity *entity = DeclareEntity(arena, context->currentScope, EntityKind_Type, node->name, node->location);
+			if (entity)
 			{
-				Error(context, node,
-					  "cannot declare enum '%s': a type with this name already exists",
-					  node->name);
-				break;
+				entity->type.kind = TypeKind_Enum;
+				entity->type.name = node->name;
+				node->entity = entity;
 			}
-
-			Type *type = DeclareType(context->typeTable, node->name);
-			type->kind = TypeKind_Enum;
+			else
+			{
+				Error(context, node, "'%s' is already declared in this scope", node->name);
+			}
 		} break;
 	}
 }
@@ -2181,7 +2195,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			Entity *entity = DeclareEntity(arena, context->currentScope, EntityKind_Function, node->name, node->location);
 			if (!entity)
 			{
-				Error(context, node, "'%s' is already declated in this scope", node->name);
+				Error(context, node, "'%s': redefinition", node->name);
 				break;
 			}
 
@@ -2213,8 +2227,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 		{
 			StructDeclNode *node = As<StructDeclNode>(baseNode);
 
-			Type *type = LookupType(context->typeTable, node->name);
-			Assert(type);
+			Type *type = &node->entity->type;
 
 			type->structInfo = PushStruct<StructInfo>(arena);
 			type->structInfo->name = node->name;
@@ -2323,8 +2336,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 		{
 			EnumDeclNode *node = As<EnumDeclNode>(baseNode);
 
-			Type *type = LookupType(context->typeTable, node->name);
-			Assert(type);
+			Type *type = &node->entity->type;
 
 			type->enumInfo = PushStruct<EnumInfo>(arena);
 			type->enumInfo->name = node->name;
@@ -2393,17 +2405,18 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			ResolveType(&node->type, context, node);
 
 			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_GlobalVar, node->name, node->location);
-			if (!entity)
+			if (entity)
 			{
-				Error(context, node, "'%s' is already declared in this scope", entity->name);
-				break;
+				entity->variable.type = node->type;
+
+				if (node->expr)
+				{
+					Error(context, node, "global variable initializer is not implemented");
+				}
 			}
-
-			entity->variable.type = node->type;
-
-			if (node->expr)
+			else
 			{
-				Error(context, node, "global variable '%s' cannot have an initializer", node->name);
+				Error(context, node, "'%s': redefinition", node->name);
 			}
 		} break;
 
@@ -2412,13 +2425,14 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			MacroDeclNode *node = As<MacroDeclNode>(baseNode);
 
 			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_Macro, node->name, node->location);
-			if (!entity)
+			if (entity)
 			{
-				Error(context, node, "'%s' is already declared in this scope", node->name);
-				break;
+				entity->macroDecl = node;
 			}
-
-			entity->macroDecl = node;
+			else
+			{
+				Error(context, node, "'%s': redefinition", node->name);
+			}
 		} break;
 
 		case NodeKind_Typedef:
@@ -2427,20 +2441,16 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 
 			ResolveType(&node->type, context, node);
 
-			if (LookupType(context->typeTable, node->name))
+			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_Type, node->name, node->location);
+			if (entity)
 			{
-				Error(context, node,
-					  "cannot typedef '%s': a type with this name already exists",
-					  node->name);
-				break;
+				entity->type = node->type;
+				entity->type.name = node->name;
 			}
-
-			Type *type = DeclareType(context->typeTable, node->name);
-
-			// this assignment will stomp the name
-			*type = node->type;
-			
-			type->name = node->name;
+			else
+			{
+				Error(context, node, "'%s': redefinition", node->name);
+			}
 		} break;
 
 		case NodeKind_Embed:
@@ -2532,10 +2542,6 @@ void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
 
 	context->globalScope = CreateScope(arena, nullptr, nullptr);
 	context->currentScope = context->globalScope;
-
-	TypeTable      typeTable   = {};
-
-	context->typeTable   = &typeTable;
 
 	BlockNode *program = As<BlockNode>(_program);
 

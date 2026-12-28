@@ -25,19 +25,19 @@ draw_text_centered1 :: proc(text: *u8, x: f32, y: f32, scale: f32, color: vec4)
 {
 	font_size := cast(f32)font.baseSize * scale;
 	text_size := measure_text(text, scale);
-	position := vec2(x - text_size.x*0.5, y);
+	position := make_vec2(x - text_size.x*0.5, y);
 	DrawTextEx(font, text, position, font_size, 0, color_to_raylib(color));
 }
 
 draw_text_centered2 :: proc(text: *u8, x: f32, y: f32, scale: f32)
 {
-	draw_text_centered1(text, x, y, scale, vec4(1, 1, 1, 1));
+	draw_text_centered1(text, x, y, scale, make_vec4(1,1,1,1));
 }
 
 draw_text1 :: proc(text: *u8, x: f32, y: f32, scale: f32)
 {
 	font_size := cast(f32)font.baseSize * scale;
-	DrawTextEx(font, text, vec2(x,y), font_size, 0, Color(255,255,255,255));
+	DrawTextEx(font, text, make_vec2(x,y), font_size, 0, ColorFromRGBA(255,255,255,255));
 }
 
 color_from_u32 :: proc(color: u32) -> vec4

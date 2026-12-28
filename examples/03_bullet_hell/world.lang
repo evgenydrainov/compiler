@@ -44,7 +44,7 @@ DrawPlayArea :: proc(world: *World)
 	BeginGameScissorMode(PLAY_AREA_X, PLAY_AREA_Y, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, GAME_WIDTH, GAME_HEIGHT);
 	
 	// draw play area background
-	DrawRectangle(0, 0, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, Color(0,0,0,255));
+	DrawRectangle(0, 0, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, ColorFromRGBA(0,0,0,255));
 	
 	DrawPlayer(&world.player);
 	DrawBoss(&world.boss);
@@ -63,11 +63,11 @@ DrawGUI :: proc(world: *World)
 	
 	// draw game background
 	{
-		DrawRectangle(0, 0, GAME_WIDTH, PLAY_AREA_Y, Color(40,40,40,255));
-		DrawRectangle(0, PLAY_AREA_Y+PLAY_AREA_HEIGHT, GAME_WIDTH, PLAY_AREA_Y, Color(40,40,40,255));
+		DrawRectangle(0, 0, GAME_WIDTH, PLAY_AREA_Y, ColorFromRGBA(40,40,40,255));
+		DrawRectangle(0, PLAY_AREA_Y+PLAY_AREA_HEIGHT, GAME_WIDTH, PLAY_AREA_Y, ColorFromRGBA(40,40,40,255));
 
-		DrawRectangle(0, 0, PLAY_AREA_X, GAME_HEIGHT, Color(40,40,40,255));
-		DrawRectangle(PLAY_AREA_X+PLAY_AREA_WIDTH, 0, GAME_WIDTH-(PLAY_AREA_X+PLAY_AREA_WIDTH), GAME_HEIGHT, Color(40,40,40,255));
+		DrawRectangle(0, 0, PLAY_AREA_X, GAME_HEIGHT, ColorFromRGBA(40,40,40,255));
+		DrawRectangle(PLAY_AREA_X+PLAY_AREA_WIDTH, 0, GAME_WIDTH-(PLAY_AREA_X+PLAY_AREA_WIDTH), GAME_HEIGHT, ColorFromRGBA(40,40,40,255));
 	}
 
 	EndMode2D();

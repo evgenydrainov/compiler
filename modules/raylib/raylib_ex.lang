@@ -5,7 +5,7 @@
 LoadImageFontFromMemory :: proc(fileType: *u8, fileData: *u8, dataSize: int) -> Font
 {
 	image := LoadImageFromMemory(fileType, fileData, cast(i32)dataSize);
-	font := LoadFontFromImage(image, Color(255,0,255,255), 32);
+	font := LoadFontFromImage(image, ColorFromRGBA(255,0,255,255), 32);
 	UnloadImage(image);
 	return font;
 }
@@ -84,4 +84,14 @@ BeginGameScissorMode :: proc(x: f32, y: f32, width: f32, height: f32,
                      cast(i32)(rect.y + y*scale),
                      cast(i32)(width*scale),
                      cast(i32)(height*scale));
+}
+
+ColorFromRGBA :: proc(r: u8, g: u8, b: u8, a: u8) -> Color
+{
+    result: Color = ---;
+    result.r = r;
+    result.g = g;
+    result.b = b;
+    result.a = a;
+    return result;
 }

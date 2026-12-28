@@ -4,11 +4,8 @@
 #include "parser.h"
 #include "stack_frame.h"
 
-struct TypeTable;
-
-struct CompileOptions;
-
 struct Scope;
+struct CompileOptions;
 
 struct SemanticContext
 {
@@ -16,8 +13,6 @@ struct SemanticContext
 
 	Scope *globalScope;
 	Scope *currentScope;
-
-	TypeTable      *typeTable;
 
 	ProcDeclNode *currentFunction;
 

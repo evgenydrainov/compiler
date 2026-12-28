@@ -112,8 +112,8 @@ DrawSprite :: proc(sprite_index: SpriteIndex, frame_index: int, pos: vec2)
 	// pos.x -= cast(f32)sprite.xorigin;
 	// pos.y -= cast(f32)sprite.yorigin;
 
-	// DrawTextureRec(texture, source, pos, Color(255,255,255,255));
-	DrawSpriteExt(sprite_index, frame_index, pos, vec2(1,1), 0, vec4(1,1,1,1));
+	// DrawTextureRec(texture, source, pos, ColorFromRGBA(255,255,255,255));
+	DrawSpriteExt(sprite_index, frame_index, pos, make_vec2(1,1), 0, make_vec4(1,1,1,1));
 }
 
 DrawSpriteExt :: proc(sprite_index: SpriteIndex, frame_index: int, pos: vec2,

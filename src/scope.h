@@ -3,6 +3,7 @@
 #include "base/base.h"
 #include "constant.h"
 #include "function.h"
+#include "type.h"
 
 enum EntityKind : u32
 {
@@ -11,6 +12,7 @@ enum EntityKind : u32
 	EntityKind_Constant,
 	EntityKind_Macro,
 	EntityKind_Function,
+	EntityKind_Type,
 };
 
 struct Scope;
@@ -39,6 +41,8 @@ struct Entity
 		MacroDeclNode *macroDecl;
 
 		Function function;
+
+		Type type;
 	};
 };
 
@@ -127,6 +131,7 @@ GetEntityKindName(EntityKind kind)
 		case EntityKind_Constant:  return "constant";
 		case EntityKind_Macro:     return "macro";
 		case EntityKind_Function:  return "function";
+		case EntityKind_Type:      return "type";
 	}
 
 	return "<error>";

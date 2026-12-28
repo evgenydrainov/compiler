@@ -16,7 +16,7 @@ BossScript :: proc(co: *Coroutine) #coroutine
 	{
 		for (i in 1..60) yield;
 
-		LaunchTowardsPoint(self, vec2(cast(f32)(rand()%GAME_WIDTH), cast(f32)(rand()%GAME_HEIGHT)), 0.1);
+		LaunchTowardsPoint(self, make_vec2(cast(f32)(rand()%GAME_WIDTH), cast(f32)(rand()%GAME_HEIGHT)), 0.1);
 	}
 }
 

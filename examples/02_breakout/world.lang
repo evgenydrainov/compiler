@@ -107,10 +107,10 @@ world_init :: proc(world: *World)
 	paddle := &world.paddle;
 	ball := &world.ball;
 
-	paddle.pos = vec2(GAME_WIDTH/2, GAME_HEIGHT/10*9);
-	paddle.size = vec2(40, 10);
+	paddle.pos = make_vec2(GAME_WIDTH/2, GAME_HEIGHT/10*9);
+	paddle.size = make_vec2(40, 10);
 
-	ball.size = vec2(10, 10);
+	ball.size = make_vec2(10, 10);
 
 	world.lives = 3;
 	world.level = 1;
@@ -153,9 +153,9 @@ world_spawn_bricks :: proc(world: *World)
 		}
 
 		brick: Brick;
-		brick.size = vec2(40, 10);
-		brick.pos = vec2(35 + (brick.size.x + 10) * cast(f32)column,
-						 20 + (brick.size.y + 10) * cast(f32)row);
+		brick.size = make_vec2(40, 10);
+		brick.pos = make_vec2(35 + (brick.size.x + 10) * cast(f32)column,
+							  20 + (brick.size.y + 10) * cast(f32)row);
 		brick.color = brick_row_color(row);
 
 		// higher rows are worth more
@@ -197,7 +197,7 @@ ball_bounce_off_paddle :: proc(ball: *Entity, paddle: *Entity)
 
 	// keep at least some vertical speed so the ball never goes flat
 	outgoing_x := speed * offset * 0.8;
-	ball.vel = vec2(outgoing_x, -sqrtf(speed*speed - outgoing_x*outgoing_x));
+	ball.vel = make_vec2(outgoing_x, -sqrtf(speed*speed - outgoing_x*outgoing_x));
 }
 
 // bounce along the axis with the smallest penetration
@@ -299,13 +299,13 @@ world_update_playing :: proc(world: *World, delta: f32)
 	switch ball.state
 	{
 	case .stick_to_paddle:
-		ball.pos = paddle.pos - vec2(0, (paddle.size.y + ball.size.y)*0.5);
+		ball.pos = paddle.pos - make_vec2(0, (paddle.size.y + ball.size.y)*0.5);
 
 		// wait for the bricks to appear
 		if world.level_banner_timer == 0 && IsKeyPressed(.SPACE)
 		{
 			// launch straight up, aim with the paddle
-			ball.vel = vec2(0, -BALL_LAUNCH_SPEED);
+			ball.vel = make_vec2(0, -BALL_LAUNCH_SPEED);
 			ball.state = .move;
 		}
 
@@ -431,7 +431,7 @@ PADDLE_SPEED :: 5;
 
 paddle_update :: proc(paddle: *Entity, delta: f32)
 {
-	paddle.vel = vec2(0, 0);
+	paddle.vel = make_vec2(0, 0);
 
 	if IsKeyDown(.RIGHT)
 	{
@@ -466,7 +466,7 @@ entity_draw :: proc(entity: *Entity, color: vec4)
 
 entity_draw3 :: proc(entity: *Entity)
 {
-	entity_draw2(entity, vec4(1, 1, 1, 1), 1);
+	entity_draw2(entity, make_vec4(1,1,1,1), 1);
 }
 
 world_draw_ui :: proc(world: *World)
@@ -506,7 +506,7 @@ world_draw_ui :: proc(world: *World)
 
 		text_alpha := clamp_f32((t - GAME_OVER_TEXT_FADE_START) / (GAME_OVER_TEXT_FADE_END - GAME_OVER_TEXT_FADE_START), 0, 1);
 
-		white  := vec4(1, 1, 1, text_alpha);
+		white  := make_vec4(1,1,1,text_alpha);
 		yellow := color_fade(color_from_u32(0xe0d040ff), text_alpha);
 
 		draw_text_centered1("GAME OVER", x, y - 40, 2, white);
@@ -524,7 +524,7 @@ draw_dim_overlay :: proc(amount: f32)
 {
 	DrawRectangle(0, 0,
 				  GAME_WIDTH, GAME_HEIGHT,
-				  color_to_raylib(vec4(0, 0, 0, 0.70*amount)));
+				  color_to_raylib(make_vec4(0, 0, 0, 0.70*amount)));
 }
 
 draw_brick_particles :: proc(effect: *BrickParticleEffect)

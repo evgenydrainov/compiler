@@ -54,7 +54,6 @@ add_executable(
     src/stack_frame.h
     src/subprocess.h
     src/type.h
-    src/type_table.h
 )
 
 add_executable(

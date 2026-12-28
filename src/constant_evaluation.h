@@ -303,10 +303,10 @@ EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
 
 			if (node->expr->kind == NodeKind_Var)
 			{
-				Type *type = LookupType(context->typeTable, As<VarNode>(node->expr)->name);
-				if (type && type->kind == TypeKind_Enum)
+				Entity *entity = LookupEntity(context->currentScope, As<VarNode>(node->expr)->name);
+				if (entity && entity->kind == EntityKind_Type && entity->type.kind == TypeKind_Enum)
 				{
-					EnumeratorInfo *enumerator = FindEnumerator(type->enumInfo, node->fieldName);
+					EnumeratorInfo *enumerator = FindEnumerator(entity->type.enumInfo, node->fieldName);
 					if (enumerator)
 					{
 						result = Int64Constant(enumerator->value);
@@ -314,7 +314,7 @@ EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
 					else
 					{
 						Error(context, node, "enum '%s' has no enumerator '%s'",
-							  type->name,
+							  entity->type.name,
 							  node->fieldName);
 					}
 				}
