@@ -2,6 +2,7 @@
 
 #include "base/base.h"
 #include "parser.h"
+#include "stack_frame.h"
 
 struct SymbolTable;
 struct FunctionTable;
@@ -13,9 +14,7 @@ struct CompileOptions;
 
 struct SemanticContext
 {
-	bool hadError;
-
-	bool suppressErrors;
+	StackFrame frame;
 
 	SymbolTable    *symTable;
 	SymbolTable    *globalTable;
@@ -33,9 +32,12 @@ struct SemanticContext
 
 	Arena *arena;
 
-	int macroInstantiationUniqueId;
-
 	CompileOptions *options;
+	
+	int macroInstantiationUniqueId;
+	
+	bool hadError;
+	bool suppressErrors;
 };
 
 void SemanticPass(Node *_program, SemanticContext *context, Arena *arena);

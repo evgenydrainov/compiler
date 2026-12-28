@@ -18,12 +18,12 @@ struct Scope
 };
 
 internal Scope
-EnterScope(SymbolTable *symTable)
+EnterScope(SymbolTable *symTable, StackFrame *frame)
 {
 	Scope scope = {};
 
 	scope.numSymbols = symTable->symbols.count;
-	scope.stackSize = symTable->stackSize;
+	scope.stackSize = frame->stackSize;
 	scope.scopeStart = symTable->scopeStart;
 
 	symTable->scopeStart = symTable->symbols.count;
@@ -32,10 +32,10 @@ EnterScope(SymbolTable *symTable)
 }
 
 internal void
-LeaveScope(SymbolTable *symTable, Scope scope)
+LeaveScope(SymbolTable *symTable, Scope scope, StackFrame *frame)
 {
 	symTable->symbols.count = scope.numSymbols;
-	symTable->stackSize = scope.stackSize;
+	frame->stackSize = scope.stackSize;
 	symTable->scopeStart = scope.scopeStart;
 }
 
@@ -47,14 +47,14 @@ AnalyzeBlock(Node *baseNode, SemanticContext *context)
 {
 	BlockNode *node = As<BlockNode>(baseNode);
 
-	Scope scope = EnterScope(context->symTable);
+	Scope scope = EnterScope(context->symTable, &context->frame);
 
 	for (Node *it : node->statements)
 	{
 		AnalyzeStatement(it, context);
 	}
 
-	LeaveScope(context->symTable, scope);
+	LeaveScope(context->symTable, scope, &context->frame);
 }
 
 internal bool
@@ -1083,7 +1083,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 			}
 			else
 			{
-				node->calleeSlotOffset = ReserveSpace(context->symTable, node->callee->inferredType);
+				node->calleeSlotOffset = ReserveSpace(context->symTable, node->callee->inferredType, &context->frame);
 			}
 
 			bool good = ((node->signature->isVariadic)
@@ -1139,7 +1139,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 				{
 					if (!IsRegisterSized(node->signature->params[i].type))
 					{
-						expr->paramCopyOffset = ReserveSpace(context->symTable, node->signature->params[i].type);
+						expr->paramCopyOffset = ReserveSpace(context->symTable, node->signature->params[i].type, &context->frame);
 					}
 				}
 				else
@@ -1161,13 +1161,13 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 			if (!IsRegisterSized(node->inferredType))
 			{
 				// TODO: is this alignment correct?
-				context->symTable->stackSize = (int)AlignForward(context->symTable->stackSize, 16);
-				node->returnSlotOffset = ReserveSpace(context->symTable, node->inferredType);
+				context->frame.stackSize = (int)AlignForward(context->frame.stackSize, 16);
+				node->returnSlotOffset = ReserveSpace(context->symTable, node->inferredType, &context->frame);
 			}
 			else if (node->inferredType.kind == TypeKind_Struct || node->inferredType.kind == TypeKind_Array)
 			{
 				// Field access and subscripting need an address even for register returns.
-				node->returnSlotOffset = ReserveSpace(context->symTable, node->inferredType);
+				node->returnSlotOffset = ReserveSpace(context->symTable, node->inferredType, &context->frame);
 			}
 		} break;
 
@@ -1584,7 +1584,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 				break;
 			}
 
-			Symbol *symbol = DeclareSymbol(context->symTable, node->name, node->type);
+			Symbol *symbol = DeclareSymbol(context->symTable, node->name, node->type, &context->frame);
 
 			node->stackOffset = symbol->stackOffset;
 
@@ -1687,7 +1687,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 		{
 			ForNode *node = As<ForNode>(baseNode);
 
-			Scope scope = EnterScope(context->symTable);
+			Scope scope = EnterScope(context->symTable, &context->frame);
 
 			if (node->init)
 			{
@@ -1721,7 +1721,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 
 			context->currentLoop = saveCurrentLoop;
 
-			LeaveScope(context->symTable, scope);
+			LeaveScope(context->symTable, scope, &context->frame);
 		} break;
 
 		case NodeKind_Block:
@@ -2033,8 +2033,10 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 
 			// clear the symbol table for every function
 			ClearTable(context->symTable);
+			// clear the stack frame for every function
+			context->frame = {};
 
-			Scope scope = EnterScope(context->symTable);
+			Scope scope = EnterScope(context->symTable, &context->frame);
 
 			if (!IsRegisterSized(node->returnType))
 			{
@@ -2045,7 +2047,7 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 				voidPtrType.pointee = &voidType;
 
 				// declare the hidden struct pointer, which is the first argument
-				int stackOffset = ReserveSpace(context->symTable, voidPtrType);
+				int stackOffset = ReserveSpace(context->symTable, voidPtrType, &context->frame);
 
 				// TODO: [rbp - 8] is hardcoded everywhere else
 				Assert(stackOffset == 8);
@@ -2079,7 +2081,7 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 			{
 				if (!LookupSymbol(context->symTable, param->name, 0))
 				{
-					Symbol *symbol = DeclareSymbol(context->symTable, param->name, param->type);
+					Symbol *symbol = DeclareSymbol(context->symTable, param->name, param->type, &context->frame);
 					param->stackOffset = symbol->stackOffset;
 				}
 				else
@@ -2110,14 +2112,14 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 
 			context->currentFunction = saveCurrentFunction;
 
-			LeaveScope(context->symTable, scope);
+			LeaveScope(context->symTable, scope, &context->frame);
 
 			Function *function = LookupFunction(context->funcTable, node->name);
 			node->function = function;
 
 			if (node->body)
 			{
-				int stackSize = (int)AlignForward(context->symTable->maxStackSize, 16);
+				int stackSize = (int)AlignForward(context->frame.maxStackSize, 16);
 				node->stackSize = stackSize;
 				function->frameSize = stackSize;
 			}
@@ -2418,7 +2420,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			{
 				ResolveType(&node->type, context, node);
 
-				DeclareSymbol(context->globalTable, node->name, node->type);
+				DeclareSymbol(context->globalTable, node->name, node->type, &context->frame);
 
 				if (node->expr)
 				{

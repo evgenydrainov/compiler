@@ -34,6 +34,7 @@ add_executable(
     src/compiler.h
     src/compiler.natvis
     src/constant_evaluation.h
+    src/constant.h
     src/constants_table.h
     src/function_table.h
     src/instantiate_macro.cpp
@@ -49,8 +50,10 @@ add_executable(
     src/print_code.h
     src/profiler.cpp
     src/profiler.h
+    src/scope.h
     src/semantic_pass.cpp
     src/semantic_pass.h
+    src/stack_frame.h
     src/subprocess.h
     src/symbol_table.h
     src/type.h

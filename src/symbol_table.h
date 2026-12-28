@@ -2,6 +2,7 @@
 
 #include "base/base.h"
 #include "type.h"
+#include "stack_frame.h"
 
 struct Symbol
 {
@@ -14,8 +15,6 @@ struct SymbolTable
 {
 	DynamicArray<Symbol> symbols;
 	usize scopeStart;
-	int stackSize;
-	int maxStackSize;
 };
 
 inline Symbol *
@@ -34,34 +33,22 @@ LookupSymbol(SymbolTable *table, string name, usize scopeStart)
 }
 
 inline Symbol *
-DeclareSymbol(SymbolTable *table, string name, Type type)
+DeclareSymbol(SymbolTable *table, string name, Type type, StackFrame *frame)
 {
-	int size = SizeOfType(type);
-	size = (int)AlignForward(size, 8); // align to 8 for now
-
-	table->stackSize += size;
-
-	table->maxStackSize = max(table->maxStackSize, table->stackSize);
+	int stackOffset = ReserveSpace(frame, type);
 
 	Symbol *symbol = Append(&table->symbols, {});
 	symbol->name = name;
-	symbol->stackOffset = table->stackSize;
+	symbol->stackOffset = stackOffset;
 	symbol->type = type;
 
 	return symbol;
 }
 
 inline int
-ReserveSpace(SymbolTable *table, Type type)
+ReserveSpace(SymbolTable *table, Type type, StackFrame *frame)
 {
-	int size = SizeOfType(type);
-	size = (int)AlignForward(size, 8); // align to 8 for now
-
-	table->stackSize += size;
-
-	table->maxStackSize = max(table->maxStackSize, table->stackSize);
-
-	int stackOffset = table->stackSize;
+	int stackOffset = ReserveSpace(frame, type);
 	return stackOffset;
 }
 
@@ -70,6 +57,4 @@ ClearTable(SymbolTable *table)
 {
 	table->symbols.count = 0;
 	table->scopeStart = 0;
-	table->stackSize = 0;
-	table->maxStackSize = 0;
 }

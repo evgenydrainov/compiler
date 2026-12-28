@@ -13,7 +13,9 @@ struct Function
 	ProcInfo *info;
 	ProcDeclNode *declaration;
 
+	// TODO: maybe remove, since we store 'declaration' now
 	int frameSize;
+
 	int numTimesReferenced;
 };
 
