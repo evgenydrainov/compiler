@@ -258,14 +258,12 @@ AreEqual(Type *a, Type *b)
 
 	if (a->kind == TypeKind_Struct)
 	{
-		return (a->structInfo == b->structInfo
-				|| a->name == b->name);
+		return (a->structInfo == b->structInfo);
 	}
 
 	if (a->kind == TypeKind_Enum)
 	{
-		return (a->enumInfo == b->enumInfo
-				|| a->name == b->name);
+		return (a->enumInfo == b->enumInfo);
 	}
 
 	if (a->kind == TypeKind_Array)

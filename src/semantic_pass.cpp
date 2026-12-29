@@ -984,6 +984,8 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 						newNode->function = &entity->function;
 						newNode->inferredType.kind = TypeKind_Proc;
 						newNode->inferredType.procInfo = entity->function.info;
+
+						ResolveType(&newNode->inferredType, context, node);
 					} break;
 
 					case EntityKind_Type:
