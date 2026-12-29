@@ -1,6 +1,7 @@
 #pragma once
 
 #include "base/base.h"
+#include "lexer.h" // for SourceLocation
 #include "constant.h"
 #include "function.h"
 #include "type.h"

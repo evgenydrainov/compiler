@@ -23,6 +23,7 @@ add_executable(
     src/base/base_process.h
     src/base/base_slice.h
     src/base/base_small_array.h
+    src/base/base_source_code_location.h
     src/base/base_string.h
     src/base/base_string_builder.h
     src/base/base_time.h

@@ -28,7 +28,9 @@ LeaveScope(SemanticContext *context, ScopeState scopeState)
 {
 	context->frame.stackSize = scopeState.stackSize;
 
-	// TODO: all the entities in context->currentScope are not freed, the memory is wasted
+	// TODO: right now, only the function entities are potentially accessed
+	// after LeaveScope() (if local functions are implemented), so all the other
+	// entities are wasted memory
 	context->currentScope = context->currentScope->parent;
 }
 

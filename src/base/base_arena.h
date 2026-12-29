@@ -5,6 +5,7 @@
 #include "base_assert.h"
 #include "base_math.h"
 #include "base_allocator.h"
+#include "base_source_code_location.h"
 #include <string.h> // for memset
 #include <stdlib.h> // for malloc
 
@@ -28,7 +29,7 @@ struct Arena
 extern Arena g_tempArena;
 
 inline void *
-PushSize(Arena *arena, usize size, usize alignment = DEFAULT_ALIGNMENT)
+PushSize(Arena *arena, usize size, usize alignment = DEFAULT_ALIGNMENT, SourceCodeLocation loc = GetCallerLocation())
 {
 	Assert(size <= arena->capacity);
 
@@ -54,17 +55,17 @@ PushSize(Arena *arena, usize size, usize alignment = DEFAULT_ALIGNMENT)
 
 template <typename T>
 inline T *
-PushStruct(Arena *arena)
+PushStruct(Arena *arena, SourceCodeLocation loc = GetCallerLocation())
 {
-	T *result = (T *)PushSize(arena, sizeof(T));
+	T *result = (T *)PushSize(arena, sizeof(T), DEFAULT_ALIGNMENT, loc);
 	return result;
 }
 
 inline Arena
-PushArena(Arena *arena, usize capacity)
+PushArena(Arena *arena, usize capacity, SourceCodeLocation loc = GetCallerLocation())
 {
 	Arena result = {};
-	result.data = (u8 *)PushSize(arena, capacity);
+	result.data = (u8 *)PushSize(arena, capacity, DEFAULT_ALIGNMENT, loc);
 	result.capacity = capacity;
 
 	return result;
@@ -72,10 +73,10 @@ PushArena(Arena *arena, usize capacity)
 
 template <typename T>
 inline slice<T>
-PushSlice(Arena *arena, usize count)
+PushSlice(Arena *arena, usize count, SourceCodeLocation loc = GetCallerLocation())
 {
 	slice<T> result = {};
-	result.data = (T *)PushSize(arena, count*sizeof(T));
+	result.data = (T *)PushSize(arena, count*sizeof(T), DEFAULT_ALIGNMENT, loc);
 	result.count = count;
 
 	return result;
