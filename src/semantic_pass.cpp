@@ -1872,7 +1872,8 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 								? string{"__range_based_for_expansion_inclusive"}
 								: string{"__range_based_for_expansion_exclusive"});
 
-			Entity *macroEntity = LookupEntity(context->currentScope, macroName);
+			// use globalScope instead of currentScope here
+			Entity *macroEntity = LookupEntity(context->globalScope, macroName);
 			Assert(macroEntity);
 			Assert(macroEntity->kind == EntityKind_Macro);
 
@@ -1908,7 +1909,8 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 								? string{"__foreach_expansion_by_pointer"}
 								: string{"__foreach_expansion_by_value"});
 
-			Entity *macroEntity = LookupEntity(context->currentScope, macroName);
+			// use globalScope instead of currentScope here
+			Entity *macroEntity = LookupEntity(context->globalScope, macroName);
 			Assert(macroEntity);
 			Assert(macroEntity->kind == EntityKind_Macro);
 
