@@ -266,195 +266,40 @@ ReinterpretNode(Node *&node)
 }
 
 internal bool
-CanImplicitlyCast(Type *targetType, Node *source, SemanticContext *context)
+CanImplicitlyCast(Type *targetType, Type *sourceType)
 {
 	// TODO: implicit casts don't generate any code, is this a problem?
-
-	/*if (targetType.kind == TypeKind_Unknown)
-	{
-		return false;
-	}*/
-
-	if (IsSignedInteger(*targetType))
-	{
-		i64 value;
-		if (TryEvaluateConstantExpressionInt(source, context, &value))
-		{
-			struct Range
-			{
-				i64 min;
-				i64 max;
-			};
-
-			Range range = {};
-
-			if (targetType->kind == TypeKind_Int64)
-			{
-				range = { INT64_MIN, INT64_MAX };
-			}
-			else if (targetType->kind == TypeKind_Int32)
-			{
-				range = { INT32_MIN, INT32_MAX };
-			}
-			else if (targetType->kind == TypeKind_Int16)
-			{
-				range = { INT16_MIN, INT16_MAX };
-			}
-			else if (targetType->kind == TypeKind_Int8)
-			{
-				range = { INT8_MIN, INT8_MAX };
-			}
-			else
-			{
-				Assert(false);
-			}
-
-			if (value >= range.min && value <= range.max)
-			{
-				Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(source);
-				newNode->value = value;
-				newNode->inferredType.kind = TypeKind_Int64;
-
-				return true;
-			}
-		}
-	}
-
-	if (IsUnsignedInteger(*targetType))
-	{
-		i64 value;
-		if (TryEvaluateConstantExpressionInt(source, context, &value))
-		{
-			struct Range
-			{
-				u64 min;
-				u64 max;
-			};
-
-			Range range = {};
-
-			if (targetType->kind == TypeKind_UInt64)
-			{
-				range = { 0, UINT64_MAX };
-			}
-			else if (targetType->kind == TypeKind_UInt32)
-			{
-				range = { 0, UINT32_MAX };
-			}
-			else if (targetType->kind == TypeKind_UInt16)
-			{
-				range = { 0, UINT16_MAX };
-			}
-			else if (targetType->kind == TypeKind_UInt8)
-			{
-				range = { 0, UINT8_MAX };
-			}
-			else
-			{
-				Assert(false);
-			}
-
-			if ((u64)value >= range.min && (u64)value <= range.max)
-			{
-				Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(source);
-				newNode->value = value;
-				newNode->inferredType.kind = TypeKind_Int64;
-
-				return true;
-			}
-		}
-	}
-
-	if (targetType->kind == TypeKind_Float32)
-	{
-		i64 value;
-		if (TryEvaluateConstantExpressionInt(source, context, &value))
-		{
-			// TODO: check that value fits in float32
-
-			Float32LiteralNode *newNode = ReinterpretNode<Float32LiteralNode>(source);
-			newNode->value = (f32)value;
-			newNode->inferredType.kind = TypeKind_Float32;
-
-			return true;
-		}
-	}
-
-	if (targetType->kind == TypeKind_Float64)
-	{
-		i64 value;
-		if (TryEvaluateConstantExpressionInt(source, context, &value))
-		{
-			// TODO: check that value fits in float64
-
-			Float64LiteralNode *newNode = ReinterpretNode<Float64LiteralNode>(source);
-			newNode->value = (f64)value;
-			newNode->inferredType.kind = TypeKind_Float64;
-
-			return true;
-		}
-	}
-
-	Type *sourceType = &source->inferredType;
 
 	if (AreEqual(targetType, sourceType))
 	{
 		return true;
 	}
 
-	// any integer can be implicitly converted into a bigger signed integer
-	if (IsSignedInteger(*targetType))
+	// integer widening
+	if (IsInteger(*targetType) && IsInteger(*sourceType))
 	{
-		if (IsInteger(*sourceType))
+		if (IsUnsignedInteger(*targetType) && IsSignedInteger(*sourceType))
 		{
-			int destSize = SizeOfType(*targetType);
-			int sourceSize = SizeOfType(*sourceType);
-
-			if (destSize > sourceSize)
-			{
-				return true;
-			}
+			return false;
 		}
+
+		return (SizeOfType(*targetType) > SizeOfType(*sourceType));
 	}
 
-	// only unsigned integer can be implicitly converted into a bigger unsigned integer
-	if (IsUnsignedInteger(*targetType))
-	{
-		if (IsUnsignedInteger(*sourceType))
-		{
-			int destSize = SizeOfType(*targetType);
-			int sourceSize = SizeOfType(*sourceType);
-
-			if (destSize > sourceSize)
-			{
-				return true;
-			}
-		}
-	}
-
-	// allow *void to implicitly cast into any pointer
-	if (IsAnyPointer(*targetType)
-		&& IsVoidPointer(*sourceType))
+	if ((IsAnyPointer(*targetType) && IsVoidPointer(*sourceType))
+		|| (IsVoidPointer(*targetType) && IsAnyPointer(*sourceType)))
 	{
 		return true;
 	}
 
-	// allow any pointer to implicitly cast into *void
-	if (IsVoidPointer(*targetType)
-		&& IsAnyPointer(*sourceType))
-	{
-		return true;
-	}
-
-	// cast subclass pointer to base class pointer
 	if (targetType->kind == TypeKind_Pointer
 		&& sourceType->kind == TypeKind_Pointer
-		&& sourceType->pointee->kind == TypeKind_Struct
-		&& sourceType->pointee->structInfo->asFieldType.kind != TypeKind_Unknown)
+		&& sourceType->pointee->kind == TypeKind_Struct)
 	{
-		if (AreEqual(targetType->pointee, &sourceType->pointee->structInfo->asFieldType))
+		StructInfo *info = sourceType->pointee->structInfo;
+		if (info && info->asFieldType.kind != TypeKind_Unknown)
 		{
-			return true;
+			return AreEqual(targetType->pointee, &info->asFieldType);
 		}
 	}
 
@@ -462,18 +307,101 @@ CanImplicitlyCast(Type *targetType, Node *source, SemanticContext *context)
 }
 
 internal bool
-CanExplicitlyCast(Type targetType, Type sourceType)
+TryConvertIntegerConstant(Type *targetType, Node *source, i64 value)
 {
-	// TODO: revisit this function
+	if (IsInteger(*targetType))
+	{
+		if (!IntegerFits(*targetType, value))
+		{
+			return false;
+		}
 
-	if (IsIntegerLike(targetType)
-		&& IsIntegerLike(sourceType))
+		Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(source);
+		newNode->value = value;
+		newNode->inferredType = *targetType;
+
+		return true;
+	}
+
+	if (targetType->kind == TypeKind_Float32)
+	{
+		// TODO: check that value fits in float32
+
+		Float32LiteralNode *newNode = ReinterpretNode<Float32LiteralNode>(source);
+		newNode->value = (f32)value;
+		newNode->inferredType = *targetType;
+
+		return true;
+	}
+
+	if (targetType->kind == TypeKind_Float64)
+	{
+		// TODO: check that value fits in float64
+
+		Float64LiteralNode *newNode = ReinterpretNode<Float64LiteralNode>(source);
+		newNode->value = (f64)value;
+		newNode->inferredType = *targetType;
+
+		return true;
+	}
+
+	return false;
+}
+
+internal bool
+TryImplicitCast(Type *targetType, Node *source, SemanticContext *context)
+{
+	if (CanImplicitlyCast(targetType, &source->inferredType))
 	{
 		return true;
 	}
 
-	if (IsNumber(targetType)
-		&& IsNumber(sourceType))
+	if (IsInteger(*targetType) || IsFloatingPoint(*targetType))
+	{
+		i64 value;
+		if (TryEvaluateConstantExpressionInt(source, context, &value))
+		{
+			return TryConvertIntegerConstant(targetType, source, value);
+		}
+	}
+
+	return false;
+}
+
+internal Type *
+TryUnifyTypes(Node *lhs, Node *rhs, SemanticContext *context)
+{
+	if (TryImplicitCast(&lhs->inferredType, rhs, context))
+	{
+		return &lhs->inferredType;
+	}
+
+	if (TryImplicitCast(&rhs->inferredType, lhs, context))
+	{
+		return &rhs->inferredType;
+	}
+
+	return nullptr;
+}
+
+internal bool
+CanExplicitlyCast(Type *targetType, Type *sourceType)
+{
+	// TODO: revisit this function
+
+	if (AreEqual(targetType, sourceType))
+	{
+		return true;
+	}
+
+	if (IsIntegerLike(*targetType)
+		&& IsIntegerLike(*sourceType))
+	{
+		return true;
+	}
+
+	if (IsNumber(*targetType)
+		&& IsNumber(*sourceType))
 	{
 		return true;
 	}
@@ -639,27 +567,20 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 				break;
 			}
 
-			// try to cast rhs into lhs
-			if (CanImplicitlyCast(&node->lhs->inferredType, node->rhs, context))
+			Type *commonType = TryUnifyTypes(node->lhs, node->rhs, context);
+			if (commonType)
 			{
-				node->inferredType = node->lhs->inferredType;
-				break;
+				node->inferredType = *commonType;
 			}
-
-			// try to cast lhs into rhs
-			if (CanImplicitlyCast(&node->rhs->inferredType, node->lhs, context))
+			else
 			{
-				node->inferredType = node->rhs->inferredType;
-				break;
-			}
-
-			if (!IsPoisoned(node->lhs->inferredType)
-				&& !IsPoisoned(node->rhs->inferredType))
-			{
-				Error(context, node, "operator '%s': invalid operands '%s' and '%s'",
-					  GetBinaryOpSymbol(node->op),
-					  TypeToString(node->lhs->inferredType),
-					  TypeToString(node->rhs->inferredType));
+				if (!IsPoisoned(node->lhs->inferredType) && !IsPoisoned(node->rhs->inferredType))
+				{
+					Error(context, node, "operator '%s': invalid operands '%s' and '%s'",
+						  GetBinaryOpSymbol(node->op),
+						  TypeToString(node->lhs->inferredType),
+						  TypeToString(node->rhs->inferredType));
+				}
 			}
 		} break;
 
@@ -683,27 +604,19 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 				AnalyzeExpression(node->rhs, context, node->lhs->inferredType);
 			}
 
-			// try to cast rhs into lhs
-			if (CanImplicitlyCast(&node->lhs->inferredType, node->rhs, context))
+			if (TryUnifyTypes(node->lhs, node->rhs, context))
 			{
 				node->inferredType.kind = TypeKind_Bool;
-				break;
 			}
-
-			// try to cast lhs into rhs
-			if (CanImplicitlyCast(&node->rhs->inferredType, node->lhs, context))
+			else
 			{
-				node->inferredType.kind = TypeKind_Bool;
-				break;
-			}
-
-			if (!IsPoisoned(node->lhs->inferredType)
-				&& !IsPoisoned(node->rhs->inferredType))
-			{
-				Error(context, node, "operator '%s': invalid operands '%s' and '%s'",
-					  GetBinaryOpSymbol(node->op),
-					  TypeToString(node->lhs->inferredType),
-					  TypeToString(node->rhs->inferredType));
+				if (!IsPoisoned(node->lhs->inferredType) && !IsPoisoned(node->rhs->inferredType))
+				{
+					Error(context, node, "operator '%s': invalid operands '%s' and '%s'",
+						  GetBinaryOpSymbol(node->op),
+						  TypeToString(node->lhs->inferredType),
+						  TypeToString(node->rhs->inferredType));
+				}
 			}
 		} break;
 
@@ -717,16 +630,16 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 				&& node->rhs->inferredType.kind == TypeKind_Bool)
 			{
 				node->inferredType.kind = TypeKind_Bool;
-				break;
 			}
-
-			if (!IsPoisoned(node->lhs->inferredType)
-				&& !IsPoisoned(node->rhs->inferredType))
+			else
 			{
-				Error(context, node, "operator '%s': both operands must be 'bool', but they are '%s' and '%s'",
-					  GetBinaryOpSymbol(node->op),
-					  TypeToString(node->lhs->inferredType),
-					  TypeToString(node->rhs->inferredType));
+				if (!IsPoisoned(node->lhs->inferredType) && !IsPoisoned(node->rhs->inferredType))
+				{
+					Error(context, node, "operator '%s': both operands must be 'bool', but they are '%s' and '%s'",
+						  GetBinaryOpSymbol(node->op),
+						  TypeToString(node->lhs->inferredType),
+						  TypeToString(node->rhs->inferredType));
+				}
 			}
 		} break;
 	}
@@ -1158,7 +1071,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context,
 			{
 				Node *expr = node->arguments[i];
 
-				if (CanImplicitlyCast(&node->signature->params[i].type, expr, context))
+				if (TryImplicitCast(&node->signature->params[i].type, expr, context))
 				{
 					if (!IsRegisterSized(node->signature->params[i].type))
 					{
@@ -1544,7 +1457,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context,
 
 			ResolveType(&node->targetType, context, node);
 
-			if (CanExplicitlyCast(node->targetType, node->what->inferredType))
+			if (CanExplicitlyCast(&node->targetType, &node->what->inferredType))
 			{
 				node->inferredType = node->targetType;
 			}
@@ -1626,7 +1539,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 
 			if (node->expr)
 			{
-				if (!CanImplicitlyCast(&entity->variable.type, node->expr, context))
+				if (!TryImplicitCast(&entity->variable.type, node->expr, context))
 				{
 					if (!IsPoisoned(node->expr->inferredType)
 						&& !IsPoisoned(entity->variable.type))
@@ -1650,7 +1563,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 
 			if (IsLValue(node->lhs))
 			{
-				if (!CanImplicitlyCast(&node->lhs->inferredType, node->rhs, context))
+				if (!TryImplicitCast(&node->lhs->inferredType, node->rhs, context))
 				{
 					if (!IsPoisoned(node->rhs->inferredType)
 						&& !IsPoisoned(node->lhs->inferredType))
@@ -1776,7 +1689,7 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 			{
 				AnalyzeExpression(node->expr, context, context->currentFunction->returnType);
 
-				good = CanImplicitlyCast(&context->currentFunction->returnType, node->expr, context);
+				good = TryImplicitCast(&context->currentFunction->returnType, node->expr, context);
 				exprType = node->expr->inferredType;
 			}
 			else

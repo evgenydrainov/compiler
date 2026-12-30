@@ -681,3 +681,28 @@ IsVectorType(Type type)
 	bool result = (IsVector2(type) || IsVector3(type) || IsVector4(type));
 	return result;
 }
+
+inline bool
+IntegerFits(Type type, i64 value)
+{
+	// TODO: handle i: u64 = 0xffffffffffffffff;
+
+	bool result = false;
+
+	switch (type.kind)
+	{
+		default: {} break;
+
+		case TypeKind_Int8:  {result = (value >= INT8_MIN && value <= INT8_MAX);} break;
+		case TypeKind_Int16: {result = (value >= INT16_MIN && value <= INT16_MAX);} break;
+		case TypeKind_Int32: {result = (value >= INT32_MIN && value <= INT32_MAX);} break;
+		case TypeKind_Int64: {result = true;} break;
+
+		case TypeKind_UInt8:  {result = (value >= 0 && value <= UINT8_MAX);} break;
+		case TypeKind_UInt16: {result = (value >= 0 && value <= UINT16_MAX);} break;
+		case TypeKind_UInt32: {result = (value >= 0 && value <= UINT32_MAX);} break;
+		case TypeKind_UInt64: {result = (value >= 0);} break;
+	}
+
+	return result;
+}
