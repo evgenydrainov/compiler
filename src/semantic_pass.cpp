@@ -2058,17 +2058,11 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 
 			LeaveScope(context, scopeState);
 
-			Entity *entity = LookupEntity(context->currentScope, node->name);
-			Assert(entity);
-			Assert(entity->kind == EntityKind_Function);
-
-			node->function = &entity->function;
-
 			if (node->body)
 			{
 				int stackSize = (int)AlignForward(context->frame.maxStackSize, 16);
 				node->stackSize = stackSize;
-				entity->function.frameSize = stackSize;
+				node->function->frameSize = stackSize;
 			}
 		} break;
 
@@ -2161,6 +2155,7 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 
 			Function *function = &entity->function;
 
+			node->function = function;
 			function->linkName = node->linkName;
 			function->declaration = node;
 
