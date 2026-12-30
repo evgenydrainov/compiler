@@ -730,10 +730,20 @@ AnalyzeBinaryExpression(Node *baseNode, SemanticContext *context, Type expectedT
 	}
 }
 
-void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType)
+void AnalyzeExpression(Node *baseNode, SemanticContext *context,
+					   Type expectedType, ExpressionContext expressionContext)
 {
-	// assert that every node is analyzed only once
-	// maybe allow to analyze again and make it a noop?
+	//
+	// Assert that AnalyzeExpression() is called on every node only exactly once.
+	//
+	// If there's a situation where we want to just call AnalyzeExpression() on
+	// a bunch of nodes and some of them have already been analyzed, then we can
+	// make this be a no-op.
+	// 
+	// NOTE: if a node is a NodeKind_Var and it has already been resolved to a
+	// local variable, then doing AnalyzeExpression() again can override it to a
+	// different variable.
+	//
 	Assert(baseNode->inferredType.kind == TypeKind_Unknown);
 
 	switch (baseNode->kind)
@@ -966,12 +976,18 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 							ProxyNode *newNode = ReinterpretNode<ProxyNode>(node);
 							newNode->proxy = instantiated;
 
-							AnalyzeExpression(newNode, context, expectedType);
+							// do not forget to pass every parameter of AnalyzeExpression() here
+							AnalyzeExpression(newNode, context, expectedType, expressionContext);
 						}
 						else
 						{
 							MacroRefNode *newNode = ReinterpretNode<MacroRefNode>(node);
 							newNode->macroDecl = entity->macroDecl;
+
+							if (expressionContext != ExpressionContext_Callee)
+							{
+								Error(context, newNode, "macro '%s' must be called", entity->name);
+							}
 						}
 					} break;
 
@@ -992,6 +1008,11 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 					{
 						TypeRefNode *newNode = ReinterpretNode<TypeRefNode>(node);
 						newNode->type = &entity->type;
+
+						if (expressionContext != ExpressionContext_FieldOperand)
+						{
+							Error(context, newNode, "cannot use type '%s' as a value", entity->name);
+						}
 					} break;
 				}
 			}
@@ -1005,7 +1026,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 		{
 			CallNode *node = As<CallNode>(baseNode);
 
-			AnalyzeExpression(node->callee, context);
+			AnalyzeExpression(node->callee, context, {}, ExpressionContext_Callee);
 
 			if (node->callee->kind == NodeKind_MacroRef)
 			{
@@ -1249,7 +1270,7 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 				break;
 			}
 
-			AnalyzeExpression(node->expr, context);
+			AnalyzeExpression(node->expr, context, {}, ExpressionContext_FieldOperand);
 
 			if (node->expr->kind == NodeKind_ProcRef)
 			{
@@ -1529,7 +1550,8 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedTy
 		{
 			ProxyNode *node = As<ProxyNode>(baseNode);
 
-			AnalyzeExpression(node->proxy, context, expectedType);
+			// do not forget to pass every parameter of AnalyzeExpression() here
+			AnalyzeExpression(node->proxy, context, expectedType, expressionContext);
 
 			node->inferredType = node->proxy->inferredType;
 		} break;

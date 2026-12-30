@@ -31,9 +31,17 @@ struct SemanticContext
 	bool suppressErrors;
 };
 
+enum ExpressionContext
+{
+	ExpressionContext_Value,
+	ExpressionContext_FieldOperand,
+	ExpressionContext_Callee,
+};
+
 void SemanticPass(Node *_program, SemanticContext *context, Arena *arena);
 
-void AnalyzeExpression(Node *baseNode, SemanticContext *context, Type expectedType = {});
+void AnalyzeExpression(Node *baseNode, SemanticContext *context,
+					   Type expectedType = {}, ExpressionContext expressionContext = ExpressionContext_Value);
 
 template <typename... Args>
 inline void
