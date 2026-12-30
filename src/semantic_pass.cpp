@@ -175,6 +175,8 @@ ResolveType(Type *type, SemanticContext *context, Node *nodeForError)
 				break;
 			}
 
+			AnalyzeExpression(type->array.lengthExpr, context);
+
 			i64 arrayLength = EvaluateConstantExpressionInt(type->array.lengthExpr, context);
 
 			if (arrayLength <= 0)
@@ -1303,16 +1305,23 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context,
 				Type *type = As<TypeRefNode>(node->expr)->type;
 				if (type->kind == TypeKind_Enum)
 				{
-					EnumeratorInfo *enumerator = FindEnumerator(type->enumInfo, node->fieldName);
-					if (enumerator)
+					if (type->enumInfo)
 					{
-						Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
-						newNode->inferredType = *type;
-						newNode->value = enumerator->value;
+						EnumeratorInfo *enumerator = FindEnumerator(type->enumInfo, node->fieldName);
+						if (enumerator)
+						{
+							Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
+							newNode->inferredType = *type;
+							newNode->value = enumerator->value;
+						}
+						else
+						{
+							Error(context, node, "enum '%s' has no enumerator '%s'", type->name, node->fieldName);
+						}
 					}
 					else
 					{
-						Error(context, node, "enum '%s' has no enumerator '%s'", type->name, node->fieldName);
+						Error(context, node, "cannot use incomplete enum type '%s'", type->name);
 					}
 				}
 				else
@@ -1325,105 +1334,110 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context,
 
 			auto HandleField = [&](Type *type) -> void
 			{
-				if (type->kind == TypeKind_Struct)
+				switch (type->kind)
 				{
-					StructField *field = FindField(type->structInfo, node->fieldName);
-					if (field)
+					default:
 					{
-						node->inferredType = field->type;
-						node->fieldOffset = field->offset;
-					}
-					else
-					{
-						Error(context, node, "struct '%s' has no field '%s'",
-							  type->structInfo->name,
-							  node->fieldName);
-					}
-				}
-				else if (type->kind == TypeKind_Slice)
-				{
-					if (node->fieldName == "data")
-					{
-						node->inferredType.kind = TypeKind_Pointer;
-						node->inferredType.pointee = type->array.elementType;
-						node->fieldOffset = 0;
-					}
-					else if (node->fieldName == "count")
-					{
-						node->inferredType.kind = TypeKind_Int64;
-						node->fieldOffset = 8;
-					}
-					else
-					{
-						Error(context, node, "a slice has no field '%s'", node->fieldName);
-					}
-				}
-				else if (type->kind == TypeKind_Array)
-				{
-					if (node->fieldName == "count")
-					{
-						int arrayLength = type->array.length;
-						Assert(arrayLength != 0);
+						Assert(false);
+					} break;
 
-						Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
-						newNode->inferredType.kind = TypeKind_Int64;
-						newNode->value = arrayLength;
-					}
-					else if ((node->fieldName == "x" || node->fieldName == "r")
-							 && type->array.length >= 1)
+					case TypeKind_Struct:
 					{
-						node->inferredType = *type->array.elementType;
-						node->fieldOffset = 0;
-					}
-					else if ((node->fieldName == "y" || node->fieldName == "g")
-							 && type->array.length >= 2)
+						StructField *field = FindField(type->structInfo, node->fieldName);
+						if (field)
+						{
+							node->inferredType = field->type;
+							node->fieldOffset = field->offset;
+						}
+						else
+						{
+							Error(context, node, "struct '%s' has no field '%s'", type->structInfo->name, node->fieldName);
+						}
+					} break;
+
+					case TypeKind_Slice:
 					{
-						node->inferredType = *type->array.elementType;
-						node->fieldOffset = 1*SizeOfType(*type->array.elementType);
-					}
-					else if ((node->fieldName == "z" || node->fieldName == "b")
-							 && type->array.length >= 3)
+						if (node->fieldName == "data")
+						{
+							node->inferredType.kind = TypeKind_Pointer;
+							node->inferredType.pointee = type->array.elementType;
+							node->fieldOffset = 0;
+						}
+						else if (node->fieldName == "count")
+						{
+							node->inferredType.kind = TypeKind_Int64;
+							node->fieldOffset = 8;
+						}
+						else
+						{
+							Error(context, node, "a slice has no field '%s'", node->fieldName);
+						}
+					} break;
+
+					case TypeKind_Array:
 					{
-						node->inferredType = *type->array.elementType;
-						node->fieldOffset = 2*SizeOfType(*type->array.elementType);
-					}
-					else if ((node->fieldName == "w" || node->fieldName == "a")
-							 && type->array.length >= 4)
+						if (node->fieldName == "count")
+						{
+							int arrayLength = type->array.length;
+							Assert(arrayLength != 0);
+
+							Int64LiteralNode *newNode = ReinterpretNode<Int64LiteralNode>(node);
+							newNode->inferredType.kind = TypeKind_Int64;
+							newNode->value = arrayLength;
+						}
+						else if ((node->fieldName == "x" || node->fieldName == "r")
+								 && type->array.length >= 1)
+						{
+							node->inferredType = *type->array.elementType;
+							node->fieldOffset = 0;
+						}
+						else if ((node->fieldName == "y" || node->fieldName == "g")
+								 && type->array.length >= 2)
+						{
+							node->inferredType = *type->array.elementType;
+							node->fieldOffset = 1*SizeOfType(*type->array.elementType);
+						}
+						else if ((node->fieldName == "z" || node->fieldName == "b")
+								 && type->array.length >= 3)
+						{
+							node->inferredType = *type->array.elementType;
+							node->fieldOffset = 2*SizeOfType(*type->array.elementType);
+						}
+						else if ((node->fieldName == "w" || node->fieldName == "a")
+								 && type->array.length >= 4)
+						{
+							node->inferredType = *type->array.elementType;
+							node->fieldOffset = 3*SizeOfType(*type->array.elementType);
+						}
+						else
+						{
+							Error(context, node, "an array has no field '%s'", node->fieldName);
+						}
+					} break;
+
+					case TypeKind_DynamicArray:
 					{
-						node->inferredType = *type->array.elementType;
-						node->fieldOffset = 3*SizeOfType(*type->array.elementType);
-					}
-					else
-					{
-						Error(context, node, "an array has no field '%s'", node->fieldName);
-					}
-				}
-				else if (type->kind == TypeKind_DynamicArray)
-				{
-					if (node->fieldName == "data")
-					{
-						node->inferredType.kind = TypeKind_Pointer;
-						node->inferredType.pointee = type->array.elementType;
-						node->fieldOffset = 0;
-					}
-					else if (node->fieldName == "count")
-					{
-						node->inferredType.kind = TypeKind_Int64;
-						node->fieldOffset = 8;
-					}
-					else if (node->fieldName == "capacity")
-					{
-						node->inferredType.kind = TypeKind_Int64;
-						node->fieldOffset = 16;
-					}
-					else
-					{
-						Error(context, node, "a dynamic array has no field '%s'", node->fieldName);
-					}
-				}
-				else
-				{
-					Assert(false);
+						if (node->fieldName == "data")
+						{
+							node->inferredType.kind = TypeKind_Pointer;
+							node->inferredType.pointee = type->array.elementType;
+							node->fieldOffset = 0;
+						}
+						else if (node->fieldName == "count")
+						{
+							node->inferredType.kind = TypeKind_Int64;
+							node->fieldOffset = 8;
+						}
+						else if (node->fieldName == "capacity")
+						{
+							node->inferredType.kind = TypeKind_Int64;
+							node->fieldOffset = 16;
+						}
+						else
+						{
+							Error(context, node, "a dynamic array has no field '%s'", node->fieldName);
+						}
+					} break;
 				}
 			};
 
@@ -2386,6 +2400,8 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				{
 					if (enumerator->value)
 					{
+						AnalyzeExpression(enumerator->value, context);
+
 						enumeratorValue = EvaluateConstantExpressionInt(enumerator->value, context);
 					}
 
@@ -2413,6 +2429,8 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 				Error(context, node, "'%s' is already declared in this scope", node->name);
 				break;
 			}
+
+			AnalyzeExpression(node->expr, context);
 
 			entity->constant = EvaluateConstantExpression(node->expr, context);
 

@@ -244,20 +244,7 @@ EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
 		{
 			VarNode *node = As<VarNode>(baseNode);
 
-			Entity *entity = LookupEntity(context->currentScope, node->name);
-			if (!entity)
-			{
-				Error(context, node, "'%s': undeclared identifier", node->name);
-				break;
-			}
-
-			if (entity->kind != EntityKind_Constant)
-			{
-				Error(context, node, "'%s' is not a constant, but a %s", node->name, GetEntityKindName(entity->kind));
-				break;
-			}
-
-			result = entity->constant;
+			Error(context, node, "'%s' is not a constant", node->name);
 		} break;
 
 		case NodeKind_Cast:
@@ -294,38 +281,6 @@ EvaluateConstantExpression(Node *baseNode, SemanticContext *context)
 						  "cannot cast to '%s' at compile-time",
 						  TypeToString(node->targetType));
 				} break;
-			}
-		} break;
-
-		case NodeKind_FieldAccess:
-		{
-			FieldAccessNode *node = As<FieldAccessNode>(baseNode);
-
-			if (node->expr->kind == NodeKind_Var)
-			{
-				Entity *entity = LookupEntity(context->currentScope, As<VarNode>(node->expr)->name);
-				if (entity && entity->kind == EntityKind_Type && entity->type.kind == TypeKind_Enum)
-				{
-					EnumeratorInfo *enumerator = FindEnumerator(entity->type.enumInfo, node->fieldName);
-					if (enumerator)
-					{
-						result = Int64Constant(enumerator->value);
-					}
-					else
-					{
-						Error(context, node, "enum '%s' has no enumerator '%s'",
-							  entity->type.name,
-							  node->fieldName);
-					}
-				}
-				else
-				{
-					Error(context, baseNode, "expression is not a compile-time constant");
-				}
-			}
-			else
-			{
-				Error(context, baseNode, "expression is not a compile-time constant");
 			}
 		} break;
 

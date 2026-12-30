@@ -157,7 +157,7 @@ struct StructField
 
 struct StructInfo
 {
-	string name;
+	string name; // TODO: unused
 	List<StructField> fields;
 	Type asFieldType;
 	int size;
