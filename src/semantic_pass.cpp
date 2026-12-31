@@ -51,6 +51,12 @@ DeclareLocalVar(SemanticContext *context, Node *node, string name, Type type)
 }
 
 internal void
+ForwardDeclarePass(Node *baseNode, SemanticContext *context);
+
+internal void
+DefinitionPass(Node *baseNode, SemanticContext *context);
+
+internal void
 AnalyzeStatement(Node *node, SemanticContext *context);
 
 internal void
@@ -59,6 +65,16 @@ AnalyzeBlock(Node *baseNode, SemanticContext *context)
 	BlockNode *node = As<BlockNode>(baseNode);
 
 	ScopeState scopeState = EnterScope(context);
+
+	for (Node *it : node->statements)
+	{
+		ForwardDeclarePass(it, context);
+	}
+
+	for (Node *it : node->statements)
+	{
+		DefinitionPass(it, context);
+	}
 
 	for (Node *it : node->statements)
 	{
@@ -666,6 +682,13 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context,
 		default:
 		{
 			Assert(false);
+		} break;
+
+		case NodeKind_ProcRef:
+		case NodeKind_MacroRef:
+		case NodeKind_TypeRef:
+		{
+			// do nothing
 		} break;
 
 		case NodeKind_Int64Literal:
@@ -1482,11 +1505,6 @@ void AnalyzeExpression(Node *baseNode, SemanticContext *context,
 
 			node->inferredType = node->proxy->inferredType;
 		} break;
-
-		case NodeKind_ProcRef:
-		{
-			// do nothing
-		} break;
 	}
 }
 
@@ -1498,6 +1516,14 @@ AnalyzeStatement(Node *baseNode, SemanticContext *context)
 		default:
 		{
 			AnalyzeExpression(baseNode, context);
+		} break;
+
+		case NodeKind_StructDecl:
+		case NodeKind_EnumDecl:
+		case NodeKind_ConstantDecl:
+		case NodeKind_MacroDecl:
+		{
+			// do nothing
 		} break;
 
 		case NodeKind_VarDecl:
@@ -2079,11 +2105,9 @@ AnalyzeFunctionBodyPass(Node *baseNode, SemanticContext *context)
 }
 
 internal void
-ForwardDeclarePass(Node *baseNode, SemanticContext *context, Arena *arena)
+ForwardDeclarePass(Node *baseNode, SemanticContext *context)
 {
-	//
-	// do forward-declarations for all types
-	//
+	Arena *arena = context->arena;
 
 	switch (baseNode->kind)
 	{
@@ -2126,14 +2150,13 @@ ForwardDeclarePass(Node *baseNode, SemanticContext *context, Arena *arena)
 }
 
 internal void
-DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
+DefinitionPass(Node *baseNode, SemanticContext *context)
 {
+	Arena *arena = context->arena;
+
 	switch (baseNode->kind)
 	{
-		default:
-		{
-			Assert(false);
-		} break;
+		default: {} break;
 
 		case NodeKind_ProcDecl:
 		{
@@ -2357,28 +2380,6 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			}
 		} break;
 
-		case NodeKind_VarDecl:
-		{
-			VarDeclNode *node = As<VarDeclNode>(baseNode);
-
-			ResolveType(&node->type, context, node);
-
-			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_GlobalVar, node->name, node->location);
-			if (entity)
-			{
-				entity->variable.type = node->type;
-
-				if (node->expr)
-				{
-					Error(context, node, "global variable initializer is not implemented");
-				}
-			}
-			else
-			{
-				Error(context, node, "'%s': redefinition", node->name);
-			}
-		} break;
-
 		case NodeKind_MacroDecl:
 		{
 			MacroDeclNode *node = As<MacroDeclNode>(baseNode);
@@ -2412,24 +2413,6 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 			}
 		} break;
 
-		case NodeKind_Embed:
-		{
-			EmbedNode *node = As<EmbedNode>(baseNode);
-
-			VarDeclNode varDecl = {};
-			varDecl.kind = NodeKind_VarDecl;
-			varDecl.location = node->location;
-			varDecl.name = node->name;
-
-			local_persist Type u8Type = {TypeKind_UInt8};
-
-			varDecl.type.kind = TypeKind_Array;
-			varDecl.type.array.length = (int)node->fileData.count;
-			varDecl.type.array.elementType = &u8Type;
-
-			DefinitionPass(&varDecl, context, arena);
-		} break;
-
 		case NodeKind_StaticIf:
 		{
 			StaticIfNode *node = As<StaticIfNode>(baseNode);
@@ -2445,17 +2428,12 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 
 				for (Node *it : newNode->statements)
 				{
-					ForwardDeclarePass(it, context, arena);
-				}
-
-				if (context->hadError)
-				{
-					return;
+					ForwardDeclarePass(it, context);
 				}
 
 				for (Node *it : newNode->statements)
 				{
-					DefinitionPass(it, context, arena);
+					DefinitionPass(it, context);
 				}
 			};
 
@@ -2495,33 +2473,77 @@ DefinitionPass(Node *baseNode, SemanticContext *context, Arena *arena)
 	}
 }
 
-void SemanticPass(Node *_program, SemanticContext *context, Arena *arena)
+internal void
+GlobalVariableDefinitionPass(Node *baseNode, SemanticContext *context)
+{
+	switch (baseNode->kind)
+	{
+		default: {} break;
+
+		case NodeKind_VarDecl:
+		{
+			VarDeclNode *node = As<VarDeclNode>(baseNode);
+
+			ResolveType(&node->type, context, node);
+
+			Entity *entity = DeclareEntity(context->arena, context->currentScope, EntityKind_GlobalVar, node->name, node->location);
+			if (entity)
+			{
+				entity->variable.type = node->type;
+
+				if (node->expr)
+				{
+					Error(context, node, "global variable initializer is not implemented");
+				}
+			}
+			else
+			{
+				Error(context, node, "'%s': redefinition", node->name);
+			}
+		} break;
+
+		case NodeKind_Embed:
+		{
+			EmbedNode *node = As<EmbedNode>(baseNode);
+
+			VarDeclNode varDecl = {};
+			varDecl.kind = NodeKind_VarDecl;
+			varDecl.location = node->location;
+			varDecl.name = node->name;
+
+			local_persist Type u8Type = {TypeKind_UInt8};
+
+			varDecl.type.kind = TypeKind_Array;
+			varDecl.type.array.length = (int)node->fileData.count;
+			varDecl.type.array.elementType = &u8Type;
+
+			GlobalVariableDefinitionPass(&varDecl, context);
+		} break;
+	}
+}
+
+void SemanticPass(Node *_program, SemanticContext *context)
 {
 	PROFILE_FUNCTION();
 
-	context->globalScope = CreateScope(arena, nullptr, nullptr);
+	context->globalScope = CreateScope(context->arena, nullptr, nullptr);
 	context->currentScope = context->globalScope;
 
 	BlockNode *program = As<BlockNode>(_program);
 
 	for (Node *it : program->statements)
 	{
-		ForwardDeclarePass(it, context, arena);
-	}
-
-	if (context->hadError)
-	{
-		return;
+		ForwardDeclarePass(it, context);
 	}
 
 	for (Node *it : program->statements)
 	{
-		DefinitionPass(it, context, arena);
+		DefinitionPass(it, context);
 	}
 
-	if (context->hadError)
+	for (Node *it : program->statements)
 	{
-		return;
+		GlobalVariableDefinitionPass(it, context);
 	}
 
 	for (Node *it : program->statements)

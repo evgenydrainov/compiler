@@ -38,7 +38,7 @@ enum ExpressionContext
 	ExpressionContext_Callee,
 };
 
-void SemanticPass(Node *_program, SemanticContext *context, Arena *arena);
+void SemanticPass(Node *_program, SemanticContext *context);
 
 void AnalyzeExpression(Node *baseNode, SemanticContext *context,
 					   Type expectedType = {}, ExpressionContext expressionContext = ExpressionContext_Value);

@@ -1124,27 +1124,257 @@ ParseSwitchStatement(Parser *parser, Lexer *lexer, Arena *arena)
 }
 
 internal Node *
-ParseVariableDeclaration(Parser *parser, Lexer *lexer, Arena *arena)
+ParseStructDefinition(Parser *parser, Lexer *lexer, Arena *arena, string structName)
 {
-	// variable declaration
+	StructDeclNode *node = MakeNode<StructDeclNode>(parser->current.location, arena);
+	node->name = structName;
 
-	VarDeclNode *node = MakeNode<VarDeclNode>(parser->current.location, arena);
-	node->name = parser->current.str;
+	ExpectToken(parser, lexer, TokenKind_Struct);
 
+	ExpectToken(parser, lexer, TokenKind_OpenBrace);
+
+	bool multipleDeclarations = false;
+	int explicitSetOffset = -1;
+	bool importMembers = false;
+	bool asField = false;
+
+	while (!parser->hadError
+		   && parser->current.kind != TokenKind_CloseBrace)
+	{
+		if (parser->current.kind == TokenKind_Hash)
+		{
+			ExpectToken(parser, lexer, TokenKind_Hash);
+
+			if (parser->current.str == "offset")
+			{
+				ExpectToken(parser, lexer, TokenKind_Identifier);
+
+				explicitSetOffset = (int)parser->current.int64Value;
+
+				ExpectToken(parser, lexer, TokenKind_Int64Literal);
+				ExpectToken(parser, lexer, TokenKind_Semicolon);
+			}
+			else if (parser->current.str == "as")
+			{
+				ExpectToken(parser, lexer, TokenKind_Identifier);
+
+				asField = true;
+			}
+			else
+			{
+				UnexpectedCurrentToken(parser);
+			}
+
+			continue;
+		}
+
+		if (parser->current.kind == TokenKind_Using)
+		{
+			ExpectToken(parser, lexer, TokenKind_Using);
+			importMembers = true;
+
+			continue;
+		}
+
+		StructFieldDeclNode *field = MakeNode<StructFieldDeclNode>(parser->current.location, arena);
+		field->name = parser->current.str;
+		field->explicitSetOffset = explicitSetOffset;
+		field->importMembers = importMembers;
+		field->asField = asField;
+
+		explicitSetOffset = -1;
+		importMembers = false;
+		asField = false;
+
+		ExpectToken(parser, lexer, TokenKind_Identifier);
+
+		if (parser->current.kind == TokenKind_Comma)
+		{
+			ExpectToken(parser, lexer, TokenKind_Comma);
+
+			field->type.kind = TypeKind_InferMe;
+
+			multipleDeclarations = true;
+		}
+		else
+		{
+			ExpectToken(parser, lexer, TokenKind_Colon);
+
+			field->type = ParseType(parser, lexer, arena);
+
+			ExpectToken(parser, lexer, TokenKind_Semicolon);
+
+			if (multipleDeclarations)
+			{
+				for (StructFieldDeclNode *it : node->fields)
+				{
+					if (it->type.kind == TypeKind_InferMe)
+					{
+						it->type = field->type;
+					}
+				}
+
+				multipleDeclarations = false;
+			}
+		}
+
+		Append(&node->fields, field);
+	}
+
+	ExpectToken(parser, lexer, TokenKind_CloseBrace);
+
+	return node;
+}
+
+internal Node *
+ParseConstantDefinition(Parser *parser, Lexer *lexer, Arena *arena, string constantName, Type type)
+{
+	ConstantDeclNode *node = MakeNode<ConstantDeclNode>(parser->current.location, arena);
+	node->name = constantName;
+	node->type = type;
+
+	node->expr = ParseExpression(parser, lexer, 0, arena);
+
+	ExpectToken(parser, lexer, TokenKind_Semicolon);
+
+	return node;
+}
+
+internal Node *
+ParseEnumDefinition(Parser *parser, Lexer *lexer, Arena *arena, string enumName)
+{
+	EnumDeclNode *node = MakeNode<EnumDeclNode>(parser->current.location, arena);
+	node->name = enumName;
+
+	ExpectToken(parser, lexer, TokenKind_Enum);
+
+	node->underlyingType.kind = TypeKind_Int64;
+
+	if (parser->current.kind != TokenKind_OpenBrace)
+	{
+		node->underlyingType = ParseType(parser, lexer, arena);
+
+		if (!IsInteger(node->underlyingType))
+		{
+			ErrorAtCurrent(parser, "underlying type of enum must be an integer type");
+		}
+	}
+
+	ExpectToken(parser, lexer, TokenKind_OpenBrace);
+
+	while (!parser->hadError
+		   && parser->current.kind != TokenKind_CloseBrace)
+	{
+		EnumeratorDeclNode *enumerator = MakeNode<EnumeratorDeclNode>(parser->current.location, arena);
+		enumerator->name = parser->current.str;
+
+		ExpectToken(parser, lexer, TokenKind_Identifier);
+
+		if (parser->current.kind == TokenKind_Colon)
+		{
+			ExpectToken(parser, lexer, TokenKind_Colon);
+			ExpectToken(parser, lexer, TokenKind_Colon);
+
+			enumerator->value = ParseExpression(parser, lexer, 0, arena);
+		}
+
+		ExpectToken(parser, lexer, TokenKind_Semicolon);
+
+		Append(&node->enumerators, enumerator);
+	}
+
+	ExpectToken(parser, lexer, TokenKind_CloseBrace);
+
+	return node;
+}
+
+internal Node *
+ParseMacroDefinition(Parser *parser, Lexer *lexer, Arena *arena, string macroName)
+{
+	// foo :: macro(a, b, c) { statements; }
+
+	MacroDeclNode *node = MakeNode<MacroDeclNode>(parser->current.location, arena);
+	node->name = macroName;
+
+	ExpectToken(parser, lexer, TokenKind_Macro);
+
+	if (parser->current.kind == TokenKind_OpenParen)
+	{
+		ExpectToken(parser, lexer, TokenKind_OpenParen);
+
+		while (!parser->hadError
+			   && parser->current.kind != TokenKind_CloseParen)
+		{
+			if (node->params.count != 0)
+			{
+				ExpectToken(parser, lexer, TokenKind_Comma);
+			}
+
+			ParamNode *param = MakeNode<ParamNode>(parser->current.location, arena);
+			param->name = parser->current.str;
+
+			ExpectToken(parser, lexer, TokenKind_Identifier); // eat the param name
+
+			Append(&node->params, param);
+		}
+
+		AdvanceToken(parser, lexer); // eat the ')'
+	}
+	else
+	{
+		node->isExpressionMacro = true;
+	}
+
+	while (parser->current.kind == TokenKind_Hash)
+	{
+		AdvanceToken(parser, lexer); // eat the '#'
+
+		if (parser->current.str == "no_bind")
+		{
+			ExpectToken(parser, lexer, TokenKind_Identifier);
+			node->dontBind = true;
+		}
+		else
+		{
+			UnexpectedCurrentToken(parser);
+		}
+	}
+
+	if (node->isExpressionMacro)
+	{
+		node->body = ParseExpression(parser, lexer, 0, arena);
+		ExpectToken(parser, lexer, TokenKind_Semicolon);
+	}
+	else
+	{
+		node->body = ParseBlock(parser, lexer, arena);
+	}
+
+	return node;
+}
+
+internal Node *
+ParseDeclaration(Parser *parser, Lexer *lexer, Arena *arena)
+{
+	string name = parser->current.str;
 	ExpectToken(parser, lexer, TokenKind_Identifier);
 
 	ExpectToken(parser, lexer, TokenKind_Colon);
 
-	node->type.kind = TypeKind_InferMe;
+	Type type = {TypeKind_InferMe};
 
-	if (parser->current.kind != TokenKind_Equal)
+	if (!(parser->current.kind == TokenKind_Equal || parser->current.kind == TokenKind_Colon))
 	{
-		node->type = ParseType(parser, lexer, arena);
+		type = ParseType(parser, lexer, arena);
 	}
 
 	if (parser->current.kind == TokenKind_Equal)
 	{
 		// name : <Type> = expr;
+
+		VarDeclNode *node = MakeNode<VarDeclNode>(parser->current.location, arena);
+		node->name = name;
+		node->type = type;
 
 		ExpectToken(parser, lexer, TokenKind_Equal);
 
@@ -1152,7 +1382,7 @@ ParseVariableDeclaration(Parser *parser, Lexer *lexer, Arena *arena)
 		{
 			if (node->type.kind == TypeKind_InferMe)
 			{
-				ErrorAtCurrent(parser, "must provide variable type");
+				ErrorAtCurrent(parser, "cannot infer the type of '---'");
 			}
 
 			ExpectToken(parser, lexer, TokenKind_TripleDash);
@@ -1164,17 +1394,41 @@ ParseVariableDeclaration(Parser *parser, Lexer *lexer, Arena *arena)
 		}
 
 		ExpectToken(parser, lexer, TokenKind_Semicolon);
-	}
-	else if (parser->current.kind == TokenKind_Semicolon)
-	{
-		// name : Type;
 
-		ExpectToken(parser, lexer, TokenKind_Semicolon);
+		return node;
 	}
-	else
+	
+	if (parser->current.kind == TokenKind_Colon)
 	{
-		UnexpectedCurrentToken(parser);
+		// name : <Type> : something;
+
+		ExpectToken(parser, lexer, TokenKind_Colon);
+
+		if (parser->current.kind == TokenKind_Struct)
+		{
+			return ParseStructDefinition(parser, lexer, arena, name);
+		}
+
+		if (parser->current.kind == TokenKind_Enum)
+		{
+			return ParseEnumDefinition(parser, lexer, arena, name);
+		}
+
+		if (parser->current.kind == TokenKind_Macro)
+		{
+			return ParseMacroDefinition(parser, lexer, arena, name);
+		}
+
+		return ParseConstantDefinition(parser, lexer, arena, name, type);
 	}
+
+	// name : Type;
+
+	VarDeclNode *node = MakeNode<VarDeclNode>(parser->current.location, arena);
+	node->name = name;
+	node->type = type;
+
+	ExpectToken(parser, lexer, TokenKind_Semicolon);
 
 	return node;
 }
@@ -1268,7 +1522,7 @@ ParseStatement(Parser *parser, Lexer *lexer, Arena *arena)
 		Token peekToken = PeekToken(lexer);
 		if (peekToken.kind == TokenKind_Colon)
 		{
-			return ParseVariableDeclaration(parser, lexer, arena);
+			return ParseDeclaration(parser, lexer, arena);
 		}
 	}
 
@@ -1504,74 +1758,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 }
 
 internal Node *
-ParseMacroDefinition(Parser *parser, Lexer *lexer,
-					 Arena *arena, string macroName)
-{
-	// foo :: macro(a, b, c) { statements; }
-
-	MacroDeclNode *node = MakeNode<MacroDeclNode>(parser->current.location, arena);
-	node->name = macroName;
-
-	ExpectToken(parser, lexer, TokenKind_Macro);
-
-	if (parser->current.kind == TokenKind_OpenParen)
-	{
-		ExpectToken(parser, lexer, TokenKind_OpenParen);
-
-		while (!parser->hadError
-			   && parser->current.kind != TokenKind_CloseParen)
-		{
-			if (node->params.count != 0)
-			{
-				ExpectToken(parser, lexer, TokenKind_Comma);
-			}
-
-			ParamNode *param = MakeNode<ParamNode>(parser->current.location, arena);
-			param->name = parser->current.str;
-
-			ExpectToken(parser, lexer, TokenKind_Identifier); // eat the param name
-
-			Append(&node->params, param);
-		}
-
-		AdvanceToken(parser, lexer); // eat the ')'
-	}
-	else
-	{
-		node->isExpressionMacro = true;
-	}
-
-	while (parser->current.kind == TokenKind_Hash)
-	{
-		AdvanceToken(parser, lexer); // eat the '#'
-
-		if (parser->current.str == "no_bind")
-		{
-			ExpectToken(parser, lexer, TokenKind_Identifier);
-			node->dontBind = true;
-		}
-		else
-		{
-			UnexpectedCurrentToken(parser);
-		}
-	}
-
-	if (node->isExpressionMacro)
-	{
-		node->body = ParseExpression(parser, lexer, 0, arena);
-		ExpectToken(parser, lexer, TokenKind_Semicolon);
-	}
-	else
-	{
-		node->body = ParseBlock(parser, lexer, arena);
-	}
-
-	return node;
-}
-
-internal Node *
-ParseTypedef(Parser *parser, Lexer *lexer,
-			 Arena *arena, string typeName)
+ParseTypedef(Parser *parser, Lexer *lexer, Arena *arena, string typeName)
 {
 	// foo :: #type T;
 
@@ -1579,174 +1766,6 @@ ParseTypedef(Parser *parser, Lexer *lexer,
 	node->name = typeName;
 
 	node->type = ParseType(parser, lexer, arena);
-
-	ExpectToken(parser, lexer, TokenKind_Semicolon);
-
-	return node;
-}
-
-internal Node *
-ParseStructDefinition(Parser *parser, Lexer *lexer,
-					  Arena *arena, string structName)
-{
-	StructDeclNode *node = MakeNode<StructDeclNode>(parser->current.location, arena);
-	node->name = structName;
-
-	ExpectToken(parser, lexer, TokenKind_Struct);
-
-	ExpectToken(parser, lexer, TokenKind_OpenBrace);
-
-	bool multipleDeclarations = false;
-	int explicitSetOffset = -1;
-	bool importMembers = false;
-	bool asField = false;
-
-	while (!parser->hadError
-		   && parser->current.kind != TokenKind_CloseBrace)
-	{
-		if (parser->current.kind == TokenKind_Hash)
-		{
-			ExpectToken(parser, lexer, TokenKind_Hash);
-
-			if (parser->current.str == "offset")
-			{
-				ExpectToken(parser, lexer, TokenKind_Identifier);
-
-				explicitSetOffset = (int)parser->current.int64Value;
-
-				ExpectToken(parser, lexer, TokenKind_Int64Literal);
-				ExpectToken(parser, lexer, TokenKind_Semicolon);
-			}
-			else if (parser->current.str == "as")
-			{
-				ExpectToken(parser, lexer, TokenKind_Identifier);
-
-				asField = true;
-			}
-			else
-			{
-				UnexpectedCurrentToken(parser);
-			}
-
-			continue;
-		}
-
-		if (parser->current.kind == TokenKind_Using)
-		{
-			ExpectToken(parser, lexer, TokenKind_Using);
-			importMembers = true;
-
-			continue;
-		}
-
-		StructFieldDeclNode *field = MakeNode<StructFieldDeclNode>(parser->current.location, arena);
-		field->name = parser->current.str;
-		field->explicitSetOffset = explicitSetOffset;
-		field->importMembers = importMembers;
-		field->asField = asField;
-
-		explicitSetOffset = -1;
-		importMembers = false;
-		asField = false;
-
-		ExpectToken(parser, lexer, TokenKind_Identifier);
-
-		if (parser->current.kind == TokenKind_Comma)
-		{
-			ExpectToken(parser, lexer, TokenKind_Comma);
-
-			field->type.kind = TypeKind_InferMe;
-
-			multipleDeclarations = true;
-		}
-		else
-		{
-			ExpectToken(parser, lexer, TokenKind_Colon);
-
-			field->type = ParseType(parser, lexer, arena);
-
-			ExpectToken(parser, lexer, TokenKind_Semicolon);
-
-			if (multipleDeclarations)
-			{
-				for (StructFieldDeclNode *it : node->fields)
-				{
-					if (it->type.kind == TypeKind_InferMe)
-					{
-						it->type = field->type;
-					}
-				}
-
-				multipleDeclarations = false;
-			}
-		}
-
-		Append(&node->fields, field);
-	}
-
-	ExpectToken(parser, lexer, TokenKind_CloseBrace);
-
-	return node;
-}
-
-internal Node *
-ParseEnumDefinition(Parser *parser, Lexer *lexer,
-					Arena *arena, string enumName)
-{
-	EnumDeclNode *node = MakeNode<EnumDeclNode>(parser->current.location, arena);
-	node->name = enumName;
-
-	ExpectToken(parser, lexer, TokenKind_Enum);
-
-	node->underlyingType.kind = TypeKind_Int64;
-
-	if (parser->current.kind != TokenKind_OpenBrace)
-	{
-		node->underlyingType = ParseType(parser, lexer, arena);
-
-		if (!IsInteger(node->underlyingType))
-		{
-			ErrorAtCurrent(parser, "underlying type of enum must be an integer type");
-		}
-	}
-
-	ExpectToken(parser, lexer, TokenKind_OpenBrace);
-
-	while (!parser->hadError
-		   && parser->current.kind != TokenKind_CloseBrace)
-	{
-		EnumeratorDeclNode *enumerator = MakeNode<EnumeratorDeclNode>(parser->current.location, arena);
-		enumerator->name = parser->current.str;
-
-		ExpectToken(parser, lexer, TokenKind_Identifier);
-
-		if (parser->current.kind == TokenKind_Colon)
-		{
-			ExpectToken(parser, lexer, TokenKind_Colon);
-			ExpectToken(parser, lexer, TokenKind_Colon);
-
-			enumerator->value = ParseExpression(parser, lexer, 0, arena);
-		}
-
-		ExpectToken(parser, lexer, TokenKind_Semicolon);
-
-		Append(&node->enumerators, enumerator);
-	}
-
-	ExpectToken(parser, lexer, TokenKind_CloseBrace);
-
-	return node;
-}
-
-internal Node *
-ParseConstantDefinition(Parser *parser, Lexer *lexer, Arena *arena,
-						string constantName, Type type)
-{
-	ConstantDeclNode *node = MakeNode<ConstantDeclNode>(parser->current.location, arena);
-	node->name = constantName;
-	node->type = type;
-
-	node->expr = ParseExpression(parser, lexer, 0, arena);
 
 	ExpectToken(parser, lexer, TokenKind_Semicolon);
 
@@ -1821,7 +1840,7 @@ ParseTopLevelStatement(Parser *parser, Lexer *lexer, Arena *arena)
 
 		ExpectToken(parser, lexer, TokenKind_Colon);
 
-		Type type = { TypeKind_InferMe };
+		Type type = {TypeKind_InferMe};
 
 		if (parser->current.kind != TokenKind_Colon
 			&& parser->current.kind != TokenKind_Equal)

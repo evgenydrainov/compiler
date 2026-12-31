@@ -8,10 +8,10 @@ Boss :: struct
 	co_frame: [128]u8;
 }
 
-self :: macro cast(*Boss)co.userdata;
-
 BossScript :: proc(co: *Coroutine) #coroutine
 {
+	self :: macro cast(*Boss)co.userdata;
+
 	for (;;)
 	{
 		for (i in 1..60) yield;

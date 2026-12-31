@@ -1220,6 +1220,15 @@ GenerateStatement(Node *baseNode, CodegenContext *context)
 			Emit(context, "");
 		} break;
 
+		case NodeKind_StaticAssert:
+		case NodeKind_StructDecl:
+		case NodeKind_EnumDecl:
+		case NodeKind_ConstantDecl:
+		case NodeKind_MacroDecl:
+		{
+			// do nothing
+		} break;
+
 		case NodeKind_VarDecl:
 		{
 			VarDeclNode *node = As<VarDeclNode>(baseNode);
@@ -1580,11 +1589,6 @@ GenerateStatement(Node *baseNode, CodegenContext *context)
 			}
 
 			Emit(context, ".end_%d:", uniqueId);
-		} break;
-
-		case NodeKind_StaticAssert:
-		{
-			// do nothing
 		} break;
 	}
 }

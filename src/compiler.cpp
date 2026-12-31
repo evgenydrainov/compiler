@@ -188,7 +188,7 @@ CompileResult Compile(CompileOptions *options)
 	SemanticContext semanticContext = {};
 	semanticContext.arena = &arena;
 	semanticContext.options = options;
-	SemanticPass(program, &semanticContext, &arena);
+	SemanticPass(program, &semanticContext);
 
 	ResetTemporaryStorage();
 
