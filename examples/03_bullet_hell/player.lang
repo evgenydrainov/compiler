@@ -19,107 +19,66 @@ Player :: struct
 	frame_index: f32;
 	
 	hitbox_alpha: f32;
+
+	fireTimer: f32;
+	fireQueue: int;
 }
 
-UpdatePlayer :: proc(player: *Player, delta: f32)
+PlayerBullet :: struct
+{
+	pos: vec2;
+	vel: vec2;
+	
+	radius: f32;
+	damage: f32;
+}
+
+UpdatePlayer :: proc(player: *Player, world: *World, delta: f32)
 {
 	// TODO: move into character data
 	char_idle_sprite := SpriteIndex.char_reimu_idle;
 	char_move_left_sprite := SpriteIndex.char_reimu_move_left;
 	char_move_right_sprite := SpriteIndex.char_reimu_move_right;
 
+	hitbox_target_alpha := 0.0;
+	moveDir: vec2;
+
+	player.vel = make_vec2(0,0);
+
 	switch (player.state)
 	{
 		case .normal:
 		{
-			dir: vec2;
-
 			if (IsKeyDown(.UP))
 			{
-				dir.y -= 1;
+				moveDir.y -= 1;
 			}
 			if (IsKeyDown(.DOWN))
 			{
-				dir.y += 1;
+				moveDir.y += 1;
 			}
 			if (IsKeyDown(.LEFT))
 			{
-				dir.x -= 1;
+				moveDir.x -= 1;
 			}
 			if (IsKeyDown(.RIGHT))
 			{
-				dir.x += 1;
+				moveDir.x += 1;
 			}
 
-			dir = normalize0_vec2(dir);
-			
+			moveDir = normalize0_vec2(moveDir);
+
 			move_speed := PLAYER_MOVE_SPEED;
-			hitbox_target_alpha := 0.0;
 
 			if (IsKeyDown(.LEFT_SHIFT))
 			{
 				move_speed = PLAYER_FOCUS_SPEED;
 				hitbox_target_alpha = 1.0;
 			}
+
+			player.vel = moveDir*move_speed;
 			
-			player.hitbox_alpha = approach_f32(player.hitbox_alpha, hitbox_target_alpha, 0.1*delta);
-			player.vel = dir*move_speed;
-			
-			if (dir.x < 0)
-			{
-				if (player.frame_index < 4)
-				{
-					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, 2*delta);
-				}
-				else
-				{
-					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
-				}
-
-				if (player.sprite_index != char_move_left_sprite)
-				{
-					player.sprite_index = char_move_left_sprite;
-					player.frame_index = 0;
-				}
-			}
-			else if (dir.x > 0)
-			{
-				if (player.frame_index < 4)
-				{
-					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, 2*delta);
-				}
-				else
-				{
-					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
-				}
-
-				if (player.sprite_index != char_move_right_sprite)
-				{
-					player.sprite_index = char_move_right_sprite;
-					player.frame_index = 0;
-				}
-			}
-			else
-			{
-				if (player.sprite_index == char_move_left_sprite
-					|| player.sprite_index == char_move_right_sprite)
-				{
-					sprite := GetSpriteInfo(player.sprite_index);
-					
-					player.frame_index -= sprite.anim_speed*delta;
-					player.frame_index = min_f32(player.frame_index, 3);
-
-					if (player.frame_index < 0)
-					{
-						player.sprite_index = char_idle_sprite;
-						player.frame_index = 0;
-					}
-				}
-				else
-				{
-					player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
-				}
-			}
+			ReimuShotType(player, world, delta);
 		}
 		
 		case .dying:
@@ -130,6 +89,64 @@ UpdatePlayer :: proc(player: *Player, delta: f32)
 		case .appearing:
 		{
 			
+		}
+	}
+
+	player.hitbox_alpha = approach_f32(player.hitbox_alpha, hitbox_target_alpha, 0.1*delta);
+
+	if (moveDir.x < 0)
+	{
+		if (player.frame_index < 4)
+		{
+			player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, 2*delta);
+		}
+		else
+		{
+			player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
+		}
+
+		if (player.sprite_index != char_move_left_sprite)
+		{
+			player.sprite_index = char_move_left_sprite;
+			player.frame_index = 0;
+		}
+	}
+	else if (moveDir.x > 0)
+	{
+		if (player.frame_index < 4)
+		{
+			player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, 2*delta);
+		}
+		else
+		{
+			player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
+		}
+
+		if (player.sprite_index != char_move_right_sprite)
+		{
+			player.sprite_index = char_move_right_sprite;
+			player.frame_index = 0;
+		}
+	}
+	else
+	{
+		if (player.sprite_index == char_move_left_sprite
+			|| player.sprite_index == char_move_right_sprite)
+		{
+			sprite := GetSpriteInfo(player.sprite_index);
+
+			player.frame_index -= sprite.anim_speed*delta;
+			player.frame_index = min_f32(player.frame_index, 3);
+
+			if (player.frame_index < 0)
+			{
+				player.sprite_index = char_idle_sprite;
+				player.frame_index = 0;
+			}
+		}
+		else
+		{
+			player.frame_index = AnimateSprite(player.sprite_index, player.frame_index, delta);
 		}
 	}
 }

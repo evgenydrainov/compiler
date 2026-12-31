@@ -7,6 +7,7 @@ vec4 :: #type [4]f32;
 
 #include "util.lang"
 #include "assets.lang"
+#include "char_reimu.lang"
 #include "player.lang"
 #include "boss.lang"
 #include "world.lang"

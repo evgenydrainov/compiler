@@ -1,0 +1,42 @@
+ReimuShotType :: proc(player: *Player, world: *World, delta: f32)
+{
+	player.fireTimer += delta;
+
+	fireTime := 4.0;
+
+	while (player.fireTimer >= fireTime)
+	{
+		if (player.fireQueue == 0)
+		{
+			if (IsKeyDown(.Z))
+			{
+				player.fireQueue += 4;
+			}
+		}
+		
+		if (player.fireQueue > 0)
+		{
+			{
+				bullet := CreatePlayerBullet(world);
+				bullet.pos = player.pos + make_vec2(-10.0, -20.0);
+				bullet.vel.y = -16.0;
+				bullet.radius = 8;
+				bullet.damage = 1.66;
+			}
+			
+			{
+				bullet := CreatePlayerBullet(world);
+				bullet.pos = player.pos + make_vec2(9.0, -20.0);
+				bullet.vel.y = -16.0;
+				bullet.radius = 8;
+				bullet.damage = 1.66;
+			}
+			
+			// play sound
+
+			player.fireQueue -= 1;
+		}
+		
+		player.fireTimer -= fireTime;
+	}
+}

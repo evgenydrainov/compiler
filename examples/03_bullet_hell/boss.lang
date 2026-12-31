@@ -6,6 +6,8 @@ Boss :: struct
 
 	co: Coroutine;
 	co_frame: [128]u8;
+
+	alive: bool;
 }
 
 BossScript :: proc(co: *Coroutine) #coroutine
@@ -24,6 +26,7 @@ InitBoss :: proc(boss: *Boss)
 {
 	boss.pos.x = PLAY_AREA_WIDTH/2;
 	boss.pos.y = PLAY_AREA_HEIGHT/4;
+	boss.alive = true;
 
 	#assert(BossScript.frame_size <= boss.co_frame.count, "buffer is too small");
 	coroutine_init(&boss.co, BossScript);

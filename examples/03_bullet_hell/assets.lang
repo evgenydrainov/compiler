@@ -11,6 +11,8 @@ SpriteIndex :: enum
 	char_reimu_move_left;
 	char_reimu_move_right;
 	hitbox;
+	char_reimu_card;
+	char_reimu_card_afterimage;
 	
 	COUNT;
 }
@@ -65,7 +67,7 @@ LoadAssets :: proc()
 		char_reimu_move_left.loop_frame = 4;
 		char_reimu_move_left.anim_speed = 0.20;
 	}
-	
+
 	{
 		char_reimu_move_right := &g_spriteInfo[SpriteIndex.char_reimu_move_right];
 
@@ -94,6 +96,36 @@ LoadAssets :: proc()
 		hitbox.frame_count = 1;
 		hitbox.loop_frame = 0;
 		hitbox.anim_speed = 0;
+	}
+	
+	{
+		char_reimu_card := &g_spriteInfo[SpriteIndex.char_reimu_card];
+
+		char_reimu_card.texture_index = .characters;
+		char_reimu_card.u = 64;
+		char_reimu_card.v = 144;
+		char_reimu_card.width = 64;
+		char_reimu_card.height = 16;
+		char_reimu_card.xorigin = 56;
+		char_reimu_card.yorigin = 8;
+		char_reimu_card.frame_count = 1;
+		char_reimu_card.loop_frame = 0;
+		char_reimu_card.anim_speed = 0;
+	}
+	
+	{
+		char_reimu_card_afterimage := &g_spriteInfo[SpriteIndex.char_reimu_card_afterimage];
+
+		char_reimu_card_afterimage.texture_index = .characters;
+		char_reimu_card_afterimage.u = 64;
+		char_reimu_card_afterimage.v = 144;
+		char_reimu_card_afterimage.width = 64;
+		char_reimu_card_afterimage.height = 16;
+		char_reimu_card_afterimage.xorigin = 56;
+		char_reimu_card_afterimage.yorigin = 8;
+		char_reimu_card_afterimage.frame_count = 1;
+		char_reimu_card_afterimage.loop_frame = 0;
+		char_reimu_card_afterimage.anim_speed = 0;
 	}
 }
 

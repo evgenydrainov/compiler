@@ -7,22 +7,35 @@ World :: struct
 {
 	player: Player;
 	boss: Boss;
+	playerBullets: [..]PlayerBullet;
 }
 
 InitWorld :: proc(world: *World)
 {
+	DestroyWorld(world);
+
 	player := &world.player;
 
 	player.pos.x = PLAY_AREA_WIDTH/2;
 	player.pos.y = PLAY_AREA_HEIGHT/4*3;
+}
 
-	InitBoss(&world.boss);
+DestroyWorld :: proc(world: *World)
+{
+	array_free(&world.playerBullets);
+
+	zeroWorld: World;
+	world.* = zeroWorld;
 }
 
 UpdateWorld :: proc(world: *World, delta: f32)
 {
-	UpdatePlayer(&world.player, delta);
-	UpdateBoss(&world.boss, delta);
+	UpdatePlayer(&world.player, world, delta);
+
+	if (world.boss.alive)
+	{
+		UpdateBoss(&world.boss, delta);
+	}
 
 	UpdateWorldPhysics(world, delta);
 }
@@ -30,8 +43,31 @@ UpdateWorld :: proc(world: *World, delta: f32)
 UpdateWorldPhysics :: proc(world: *World, delta: f32)
 {
 	UpdatePlayerPhysics(&world.player, delta);
-	UpdateBossPhysics(&world.boss, delta);
+
+	if (world.boss.alive)
+	{
+		UpdateBossPhysics(&world.boss, delta);
+	}
+
+	for (*bullet in world.playerBullets)
+	{
+		bullet.pos += bullet.vel*delta;
+	}
 }
+
+CreatePlayerBullet :: proc(world: *World) -> *PlayerBullet
+{
+	zeroBullet: PlayerBullet;
+	array_add(&world.playerBullets, zeroBullet);
+
+	result := &world.playerBullets[world.playerBullets.count-1];
+
+	return result;
+}
+
+//
+// Rendering
+//
 
 DrawPlayArea :: proc(world: *World)
 {
@@ -47,7 +83,16 @@ DrawPlayArea :: proc(world: *World)
 	DrawRectangle(0, 0, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, ColorFromRGBA(0,0,0,255));
 	
 	DrawPlayer(&world.player);
-	DrawBoss(&world.boss);
+
+	if (world.boss.alive)
+	{
+		DrawBoss(&world.boss);
+	}
+
+	for (*bullet in world.playerBullets)
+	{
+		DrawSpriteExt(.char_reimu_card, 0, bullet.pos, make_vec2(1,1), 90, make_vec4(1,1,1,0.5));
+	}
 
 	EndScissorMode();
 	EndMode2D();
