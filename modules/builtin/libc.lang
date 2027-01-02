@@ -2,6 +2,9 @@ fminf  :: proc(a: f32, b: f32) -> f32 #foreign;
 fmaxf  :: proc(a: f32, b: f32) -> f32 #foreign;
 sqrtf  :: proc(x: f32)         -> f32 #foreign;
 fmodf  :: proc(a: f32, b: f32) -> f32 #foreign;
+atan2f :: proc(y: f32, x: f32) -> f32 #foreign;
+cosf   :: proc(x: f32)         -> f32 #foreign;
+sinf   :: proc(x: f32)         -> f32 #foreign;
 
 printf :: proc(format: *u8) #foreign #variadic;
 

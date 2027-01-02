@@ -1635,8 +1635,7 @@ ParseStatement(Parser *parser, Lexer *lexer, Arena *arena)
 }
 
 internal Node *
-ParseFunctionDefinition(Parser *parser, Lexer *lexer,
-						Arena *arena, string functionName)
+ParseFunctionDefinition(Parser *parser, Lexer *lexer, Arena *arena, string functionName)
 {
 	// function definition
 
@@ -1653,6 +1652,7 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 	ExpectToken(parser, lexer, TokenKind_OpenParen);
 
 	bool haveDefaultArgs = false;
+	bool multipleDeclarations = false;
 
 	while (!parser->hadError
 		   && parser->current.kind != TokenKind_CloseParen)
@@ -1663,33 +1663,61 @@ ParseFunctionDefinition(Parser *parser, Lexer *lexer,
 		}
 
 		ParamNode *param = MakeNode<ParamNode>(parser->current.location, arena);
+
 		param->name = parser->current.str;
+		ExpectToken(parser, lexer, TokenKind_Identifier);
 
-		ExpectToken(parser, lexer, TokenKind_Identifier); // eat the param name
-
-		ExpectToken(parser, lexer, TokenKind_Colon);
-
-		param->type.kind = TypeKind_InferMe;
-
-		if (parser->current.kind != TokenKind_Equal)
+		if (parser->current.kind == TokenKind_Colon)
 		{
-			param->type = ParseType(parser, lexer, arena);
+			ExpectToken(parser, lexer, TokenKind_Colon);
+
+			param->type.kind = TypeKind_InferMe;
+			if (parser->current.kind != TokenKind_Equal)
+			{
+				param->type = ParseType(parser, lexer, arena);
+			}
+
+			if (parser->current.kind == TokenKind_Equal)
+			{
+				ExpectToken(parser, lexer, TokenKind_Equal);
+
+				param->defaultValue = ParseExpression(parser, lexer, 0, arena);
+				haveDefaultArgs = true;
+			}
+			else
+			{
+				if (haveDefaultArgs)
+				{
+					ErrorAtCurrent(parser, "missing default argument");
+				}
+			}
+
+			if (multipleDeclarations)
+			{
+				for (auto *it : params)
+				{
+					if (it->type.kind == TypeKind_Unknown)
+					{
+						it->type = param->type;
+
+						if (param->type.kind == TypeKind_InferMe)
+						{
+							ErrorAtCurrent(parser, "cannot use type inference with multiple variable declaration syntax");
+						}
+					}
+				}
+
+				multipleDeclarations = false;
+			}
 		}
-
-		if (parser->current.kind == TokenKind_Equal)
+		else if (parser->current.kind == TokenKind_Comma)
 		{
-			haveDefaultArgs = true;
-
-			ExpectToken(parser, lexer, TokenKind_Equal);
-
-			param->defaultValue = ParseExpression(parser, lexer, 0, arena);
+			param->type.kind = TypeKind_Unknown;
+			multipleDeclarations = true;
 		}
 		else
 		{
-			if (haveDefaultArgs)
-			{
-				ErrorAtCurrent(parser, "missing default argument");
-			}
+			UnexpectedCurrentToken(parser);
 		}
 
 		Append(&params, param);

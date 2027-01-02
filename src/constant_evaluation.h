@@ -326,9 +326,7 @@ EvaluateConstantExpressionBool(Node *baseNode, SemanticContext *context)
 }
 
 internal bool
-TryEvaluateConstantExpression(Node *baseNode,
-							  SemanticContext *context,
-							  ConstantValue *outResult)
+TryEvaluateConstantExpression(Node *baseNode, SemanticContext *context, ConstantValue *outResult)
 {
 	bool saveSuppressErrors = context->suppressErrors;
 	bool saveHadError = context->hadError;
@@ -356,9 +354,7 @@ TryEvaluateConstantExpression(Node *baseNode,
 }
 
 internal bool
-TryEvaluateConstantExpressionInt(Node *baseNode,
-								 SemanticContext *context,
-								 i64 *outResult)
+TryEvaluateConstantExpressionInt(Node *baseNode, SemanticContext *context, i64 *outResult)
 {
 	ConstantValue value;
 	bool success = TryEvaluateConstantExpression(baseNode, context, &value);

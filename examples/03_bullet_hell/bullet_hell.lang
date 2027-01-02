@@ -10,6 +10,9 @@ vec4 :: #type [4]f32;
 #include "char_reimu.lang"
 #include "player.lang"
 #include "boss.lang"
+#include "enemy.lang"
+#include "bullet.lang"
+#include "stage1.lang"
 #include "world.lang"
 #include "game.lang"
 
@@ -20,13 +23,21 @@ WINDOW_SCALE :: 2;
 
 main :: proc() -> int
 {
-	SetConfigFlags(.VSYNC_HINT | .WINDOW_RESIZABLE);
+	// Do not enable VSync, because it introduces input lag.
+	SetConfigFlags(.WINDOW_RESIZABLE);
 	InitWindow(GAME_WIDTH*WINDOW_SCALE, GAME_HEIGHT*WINDOW_SCALE, "BULLET HELL");
 	SetExitKey(.NULL);
+
+	{
+		monitor := GetCurrentMonitor();
+		rate := GetMonitorRefreshRate(monitor);
+		SetTargetFPS(rate*2);
+	}
 
 	LoadAssets();
 
 	game: Game;
+	g_world = &game.world;
 	InitGame(&game);
 
 	while (!WindowShouldClose())

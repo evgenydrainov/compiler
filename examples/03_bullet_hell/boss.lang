@@ -4,15 +4,15 @@ Boss :: struct
 	vel: vec2;
 	acc: vec2;
 
-	co: Coroutine;
-	co_frame: [128]u8;
+	coroutine: Coroutine;
+	coroutineFrame: [256]u8;
 
 	alive: bool;
 }
 
-BossScript :: proc(co: *Coroutine) #coroutine
+BossScript :: proc(coroutine: *Coroutine) #coroutine
 {
-	self :: macro cast(*Boss)co.userdata;
+	self :: macro cast(*Boss)coroutine.userdata;
 
 	for (;;)
 	{
@@ -24,17 +24,17 @@ BossScript :: proc(co: *Coroutine) #coroutine
 
 InitBoss :: proc(boss: *Boss)
 {
-	boss.pos.x = PLAY_AREA_WIDTH/2;
+	boss.pos.x = 0;
 	boss.pos.y = PLAY_AREA_HEIGHT/4;
 	boss.alive = true;
 
-	#assert(BossScript.frame_size <= boss.co_frame.count, "buffer is too small");
-	coroutine_init(&boss.co, BossScript);
+	#assert(BossScript.frame_size <= boss.coroutineFrame.count, "buffer is too small");
+	coroutine_init(&boss.coroutine, BossScript);
 }
 
 UpdateBoss :: proc(boss: *Boss, delta: f32)
 {
-	coroutine_resume(&boss.co, &boss.co_frame, boss);
+	coroutine_resume(&boss.coroutine, &boss.coroutineFrame, boss);
 }
 
 UpdateBossPhysics :: proc(boss: *Boss, delta: f32)
@@ -42,7 +42,7 @@ UpdateBossPhysics :: proc(boss: *Boss, delta: f32)
 	boss.pos += boss.vel*delta;
 	boss.vel += boss.acc*delta;
 	
-	boss.pos.x = clamp_f32(boss.pos.x, 0, PLAY_AREA_WIDTH);
+	boss.pos.x = clamp_f32(boss.pos.x, -PLAY_AREA_WIDTH*0.5, PLAY_AREA_WIDTH*0.5);
 	boss.pos.y = clamp_f32(boss.pos.y, 0, PLAY_AREA_HEIGHT);
 }
 

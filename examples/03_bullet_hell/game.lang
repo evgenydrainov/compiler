@@ -24,6 +24,14 @@ UpdateGame :: proc(game: *Game, delta: f32)
 			UpdateWorld(&game.world, delta);
 		}
 	}
+	
+	if ((IsKeyPressed(.ENTER) && (IsKeyDown(.LEFT_ALT) || IsKeyDown(.RIGHT_ALT)))
+		|| IsKeyPressed(.F11))
+	{
+		ToggleBorderlessWindowed();
+	}
+	
+	HackToFixAltTabInFullscreen();
 }
 
 DrawGame :: proc(game: *Game)

@@ -1,0 +1,183 @@
+Enemy :: struct
+{
+	pos: vec2;
+	vel: vec2;
+	
+	radius: f32;
+	health: f32;
+	lifetime: f32;
+	
+	sprite_index: SpriteIndex;
+	frame_index: f32;
+	facing: f32;
+	
+	dead: bool;
+
+	sprIdle: SpriteIndex;
+	sprMoveRight: SpriteIndex;
+	
+	coroutine: Coroutine;
+	coroutineFrame: [256]u8;
+}
+
+EnemyKind :: enum
+{
+	fairy_blue;
+	fairy_red;
+	fairy_green;
+	fairy_yellow;
+}
+
+UpdateEnemy :: proc(enemy: *Enemy, delta: f32)
+{
+	enemy.lifetime += delta;
+	
+	if (enemy.pos.x < -PLAY_AREA_WIDTH/2-8 || enemy.pos.x > PLAY_AREA_WIDTH/2+8
+		|| enemy.pos.y < -8 || enemy.pos.y > PLAY_AREA_HEIGHT+8)
+	{
+		enemy.dead = true;
+	}
+	
+	UpdateEnemyAnimation(enemy, delta);
+}
+
+UpdateEnemyAnimation :: proc(enemy: *Enemy, delta: f32)
+{
+	if (fabsf(enemy.vel.x) > 0.1)
+	{
+		enemy.frame_index = AnimateSprite(enemy.sprite_index, enemy.frame_index, delta);
+
+		if (enemy.sprite_index != enemy.sprMoveRight)
+		{
+			enemy.sprite_index = enemy.sprMoveRight;
+			enemy.frame_index = 0;
+		}
+	}
+	else
+	{
+		if (enemy.sprite_index != enemy.sprIdle)
+		{
+			spriteInfo := GetSpriteInfo(enemy.sprite_index);
+
+			enemy.frame_index = fminf(enemy.frame_index, 4.0);
+			enemy.frame_index -= spriteInfo.anim_speed * delta;
+
+			if (enemy.frame_index < 1.0)
+			{
+				enemy.sprite_index = enemy.sprIdle;
+				enemy.frame_index = 0;
+			}
+		}
+		else
+		{
+			enemy.frame_index = AnimateSprite(enemy.sprite_index, enemy.frame_index, delta);
+		}
+	}
+	
+	if (enemy.vel.x > 0.001)
+	{
+		enemy.facing = 1.0;
+	}
+	if (enemy.vel.x < -0.001)
+	{
+		enemy.facing = -1.0;
+	}
+}
+
+DrawEnemy :: proc(enemy: *Enemy)
+{
+	DrawSpriteExt(enemy.sprite_index, cast(int)enemy.frame_index, enemy.pos,
+				  make_vec2(enemy.facing,1), 0, make_vec4(1,1,1,1));
+}
+
+GetEnemyIdleSprite :: proc(kind: EnemyKind) -> SpriteIndex
+{
+	switch (kind)
+	{
+		case .fairy_blue:   return .enemy_fairy_blue_idle;
+		case .fairy_red:    return .enemy_fairy_red_idle;
+		case .fairy_green:  return .enemy_fairy_green_idle;
+		case .fairy_yellow: return .enemy_fairy_yellow_idle;
+	}
+	return .char_reimu_idle;
+}
+
+GetEnemyMoveRightSprite :: proc(kind: EnemyKind) -> SpriteIndex
+{
+	switch (kind)
+	{
+		case .fairy_blue:   return .enemy_fairy_blue_right;
+		case .fairy_red:    return .enemy_fairy_red_right;
+		case .fairy_green:  return .enemy_fairy_green_right;
+		case .fairy_yellow: return .enemy_fairy_yellow_right;
+	}
+	return .char_reimu_idle;
+}
+
+GetEnemyRadius :: proc(kind: EnemyKind) -> f32
+{
+	switch (kind)
+	{
+		case .fairy_blue:   return 16;
+		case .fairy_red:    return 16;
+		case .fairy_green:  return 16;
+		case .fairy_yellow: return 16;
+	}
+	return 0;
+}
+
+AllocateEnemy :: proc(world: *World) -> *Enemy
+{
+	zeroEnemy: Enemy;
+	array_add(&world.enemies, zeroEnemy);
+
+	result := &world.enemies[world.enemies.count-1];
+	result.health = 10;
+	result.facing = 1.0;
+
+	return result;
+}
+
+CreateEnemyX :: proc(world: *World, pos: vec2, vel: vec2, sprIdle: SpriteIndex,
+					 sprMoveRight: SpriteIndex, radius: f32,
+					 scriptFunc: Coroutine_Proc) -> *Enemy
+{
+	enemy := AllocateEnemy(world);
+	
+	enemy.pos = pos;
+	enemy.vel = vel;
+	enemy.sprIdle = sprIdle;
+	enemy.sprMoveRight = sprMoveRight;
+	enemy.radius = radius;
+	
+	if (scriptFunc != null)
+	{
+		// TODO: check frame_size
+		coroutine_init(&enemy.coroutine, scriptFunc);
+	}
+	
+	return enemy;
+}
+
+CreateEnemyA :: proc(world: *World, kind: EnemyKind, pos: vec2, vel: vec2,
+					 scriptFunc: Coroutine_Proc = null) -> *Enemy
+{
+	sprIdle := GetEnemyIdleSprite(kind);
+	sprMoveRight := GetEnemyMoveRightSprite(kind);
+	radius := GetEnemyRadius(kind);
+
+	enemy := CreateEnemyX(world, pos, vel, sprIdle, sprMoveRight, radius, scriptFunc);
+
+	return enemy;
+}
+
+GetTargetPos :: proc(world: *World, enemy: *Enemy) -> vec2
+{
+	return world.player.pos;
+}
+
+GetTargetDirection :: proc(world: *World, enemy: *Enemy) -> f32
+{
+	targetPos := GetTargetPos(world, enemy);
+	return degrees_f32(atan2f(-(targetPos.y-enemy.pos.y), targetPos.x-enemy.pos.x));
+}

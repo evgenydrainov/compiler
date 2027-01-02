@@ -238,6 +238,8 @@ MinimizeWindow           :: proc()                                    #foreign; 
 RestoreWindow            :: proc()                                    #foreign; // Restore window from being minimized/maximized
 GetScreenWidth           :: proc() -> i32                             #foreign; // Get current screen width
 GetScreenHeight          :: proc() -> i32                             #foreign; // Get current screen height
+GetCurrentMonitor        :: proc() -> i32                             #foreign; // Get current monitor where window is placed
+GetMonitorRefreshRate    :: proc(monitor: i32) -> i32                 #foreign; // Get specified monitor refresh rate
 
 // Drawing-related functions
 ClearBackground  :: proc(color: Color)                            #foreign; // Set background color (framebuffer clear color)

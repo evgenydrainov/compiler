@@ -1,0 +1,101 @@
+Bullet :: struct
+{
+	pos: vec2;
+	vel: vec2;
+	
+	radius: f32;
+	lifetime: f32;
+	
+	dead: bool;
+
+	sprite_index: SpriteIndex;
+	frame_index: int; // NOTE: not f32
+}
+
+UpdateBullet :: proc(bullet: *Bullet, delta: f32)
+{
+	bullet.lifetime += delta;
+
+	if (bullet.pos.x < -PLAY_AREA_WIDTH/2-8 || bullet.pos.x > PLAY_AREA_WIDTH/2+8
+		|| bullet.pos.y < -8 || bullet.pos.y > PLAY_AREA_HEIGHT+8)
+	{
+		bullet.dead = true;
+	}
+}
+
+// UpdateBulletPhysics :: proc(bullet: *Bullet, delta: f32)
+// {
+// 	bullet.pos += bullet.vel*delta;
+// }
+
+DrawBullet :: proc(bullet: *Bullet)
+{
+	angle: f32;
+	if (!(bullet.sprite_index == .bullet_outline || bullet.sprite_index == .bullet_filled))
+	{
+		angle = degrees_f32(atan2f(-bullet.vel.y, bullet.vel.x));
+	}
+	
+	if (bullet.lifetime < 8.0)
+	{
+		// TODO: spr_bullet_appear
+	}
+	
+	DrawSpriteExt(bullet.sprite_index, bullet.frame_index, bullet.pos, make_vec2(1,1), angle, make_vec4(1,1,1,1));
+}
+
+AllocateBullet :: proc(world: *World) -> *Bullet
+{
+	zeroBullet: Bullet;
+	array_add(&world.bullets, zeroBullet);
+
+	result := &world.bullets[world.bullets.count-1];
+
+	return result;
+}
+
+GetBulletRadius :: proc(sprite_index: SpriteIndex) -> f32
+{
+	switch (sprite_index)
+	{
+		case .bullet_arrow:   return 2.5;
+		case .bullet_outline: return 2.5;
+		case .bullet_rice:    return 2.5;
+		case .bullet_kunai:   return 2.5;
+		case .bullet_pellet:  return 2.5;
+		case .bullet_card:    return 2.5;
+		case .bullet_bullet:  return 2.5;
+
+		case .bullet_filled:  return 3.5;
+	}
+	return 0;
+}
+
+ShootX :: proc(world: *World, pos: vec2, vel: vec2,
+			   sprite_index: SpriteIndex, frame_index: int) -> *Bullet
+{
+	bullet := AllocateBullet(world);
+	bullet.pos = pos;
+	bullet.vel = vel;
+	bullet.sprite_index = sprite_index;
+	bullet.frame_index = frame_index;
+	bullet.radius = GetBulletRadius(sprite_index);
+
+	// TODO: play sound snd_enemy_shoot
+
+	return bullet;
+}
+
+ShootA :: proc(world: *World, enemy: *Enemy, speed: f32, direction: f32,
+			   sprite_index: SpriteIndex, frame_index: int) -> *Bullet
+{
+	pos := enemy.pos;
+
+	vel: vec2;
+	vel.x = speed *  cosf(radians_f32(direction));
+	vel.y = speed * -sinf(radians_f32(direction));
+	
+	bullet := ShootX(world, pos, vel, sprite_index, frame_index);
+
+	return bullet;
+}

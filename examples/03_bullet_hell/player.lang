@@ -31,6 +31,9 @@ PlayerBullet :: struct
 	
 	radius: f32;
 	damage: f32;
+	lifetime: f32;
+	
+	dead: bool;
 }
 
 UpdatePlayer :: proc(player: *Player, world: *World, delta: f32)
@@ -155,7 +158,7 @@ UpdatePlayerPhysics :: proc(player: *Player, delta: f32)
 {
 	player.pos += player.vel*delta;
 
-	player.pos.x = clamp_f32(player.pos.x, 0, PLAY_AREA_WIDTH);
+	player.pos.x = clamp_f32(player.pos.x, -PLAY_AREA_WIDTH*0.5, PLAY_AREA_WIDTH*0.5);
 	player.pos.y = clamp_f32(player.pos.y, 0, PLAY_AREA_HEIGHT);
 }
 
@@ -172,5 +175,16 @@ DrawPlayer :: proc(player: *Player)
 		color := make_vec4(1,1,1,player.hitbox_alpha);
 		scale := EaseOutBack(player.hitbox_alpha);
 		DrawSpriteExt(.hitbox, 0, player.pos, make_vec2(scale,scale), 100*time, color);
+	}
+}
+
+UpdatePlayerBullet :: proc(bullet: *PlayerBullet, delta: f32)
+{
+	bullet.lifetime += delta;
+
+	if (bullet.pos.x < -PLAY_AREA_WIDTH/2-8 || bullet.pos.x > PLAY_AREA_WIDTH/2+8
+		|| bullet.pos.y < -8 || bullet.pos.y > PLAY_AREA_HEIGHT+8)
+	{
+		bullet.dead = true;
 	}
 }

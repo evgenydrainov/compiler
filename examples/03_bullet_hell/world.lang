@@ -8,27 +8,45 @@ World :: struct
 	player: Player;
 	boss: Boss;
 	playerBullets: [..]PlayerBullet;
+	enemies: [..]Enemy;
+	bullets: [..]Bullet;
+	
+	stageCoroutine: Coroutine;
+	stageCoroutineFrame: [256]u8;
 }
+
+g_world: *World; // TODO: get rid of this
 
 InitWorld :: proc(world: *World)
 {
 	DestroyWorld(world);
 
-	player := &world.player;
+	world.player.pos.x = 0;
+	world.player.pos.y = PLAY_AREA_HEIGHT/4*3;
 
-	player.pos.x = PLAY_AREA_WIDTH/2;
-	player.pos.y = PLAY_AREA_HEIGHT/4*3;
+	#assert(world.stageCoroutineFrame.count >= Stage1_Script.frame_size);
+	coroutine_init(&world.stageCoroutine, Stage1_Script);
 }
 
 DestroyWorld :: proc(world: *World)
 {
 	array_free(&world.playerBullets);
+	array_free(&world.enemies);
+	array_free(&world.bullets);
 
 	zeroWorld: World;
 	world.* = zeroWorld;
 }
 
 UpdateWorld :: proc(world: *World, delta: f32)
+{
+	UpdateWorldEntities(world, delta);
+	UpdateWorldCleanupEntities(world, delta);
+	UpdateWorldCoroutines(world, delta);
+	UpdateWorldPhysics(world, delta);
+}
+
+UpdateWorldEntities :: proc(world: *World, delta: f32)
 {
 	UpdatePlayer(&world.player, world, delta);
 
@@ -37,7 +55,72 @@ UpdateWorld :: proc(world: *World, delta: f32)
 		UpdateBoss(&world.boss, delta);
 	}
 
-	UpdateWorldPhysics(world, delta);
+	for (*enemy in world.enemies)
+	{
+		UpdateEnemy(enemy, delta);
+	}
+	
+	for (*bullet in world.playerBullets)
+	{
+		UpdatePlayerBullet(bullet, delta);
+	}
+	
+	for (*bullet in world.bullets)
+	{
+		UpdateBullet(bullet, delta);
+	}
+}
+
+UpdateWorldCleanupEntities :: proc(world: *World, delta: f32)
+{
+	for (enemyIndex := 0;
+		 enemyIndex < world.enemies.count;)
+	{
+		if (world.enemies[enemyIndex].dead)
+		{
+			array_unordered_remove(&world.enemies, enemyIndex);
+		}
+		else
+		{
+			enemyIndex += 1;
+		}
+	}
+	
+	for (pBulletIndex := 0;
+		 pBulletIndex < world.playerBullets.count;)
+	{
+		if (world.playerBullets[pBulletIndex].dead)
+		{
+			array_unordered_remove(&world.playerBullets, pBulletIndex);
+		}
+		else
+		{
+			pBulletIndex += 1;
+		}
+	}
+	
+	for (bulletIndex := 0;
+		 bulletIndex < world.bullets.count;)
+	{
+		if (world.bullets[bulletIndex].dead)
+		{
+			array_unordered_remove(&world.bullets, bulletIndex);
+		}
+		else
+		{
+			bulletIndex += 1;
+		}
+	}
+}
+
+UpdateWorldCoroutines :: proc(world: *World, delta: f32)
+{
+	coroutine_resume(&world.stageCoroutine, &world.stageCoroutineFrame, world);
+	
+	for (*enemy in world.enemies)
+	{
+		coroutine_resume(&enemy.coroutine, &enemy.coroutineFrame, enemy);
+	}
 }
 
 UpdateWorldPhysics :: proc(world: *World, delta: f32)
@@ -52,6 +135,41 @@ UpdateWorldPhysics :: proc(world: *World, delta: f32)
 	for (*bullet in world.playerBullets)
 	{
 		bullet.pos += bullet.vel*delta;
+	}
+	
+	for (*enemy in world.enemies)
+	{
+		enemy.pos += enemy.vel*delta;
+	}
+	
+	for (*bullet in world.bullets)
+	{
+		bullet.pos += bullet.vel*delta;
+	}
+	
+	//
+	// Check collisions
+	//
+	
+	for (*enemy in world.enemies)
+	{
+		for (*bullet in world.playerBullets)
+		{
+			if (CirclesOverlap(bullet.pos, bullet.radius, enemy.pos, enemy.radius))
+			{
+				enemy.health -= bullet.damage;
+				if (enemy.health <= 0)
+				{
+					enemy.dead = true;
+				}
+
+				// TODO: play sound snd_enemy_hurt
+
+				// TODO: particle reimu_card_afterimage
+
+				bullet.dead = true;
+			}
+		}
 	}
 }
 
@@ -73,14 +191,14 @@ DrawPlayArea :: proc(world: *World)
 {
 	{
 		camera: Camera2D;
-		FitCameraToGameViewport(&camera, GAME_WIDTH, GAME_HEIGHT, PLAY_AREA_X, PLAY_AREA_Y);
+		FitCameraToGameViewport(&camera, GAME_WIDTH, GAME_HEIGHT, PLAY_AREA_X + PLAY_AREA_WIDTH*0.5, PLAY_AREA_Y);
 		BeginMode2D(camera);
 	}
 
 	BeginGameScissorMode(PLAY_AREA_X, PLAY_AREA_Y, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, GAME_WIDTH, GAME_HEIGHT);
 	
 	// draw play area background
-	DrawRectangle(0, 0, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, ColorFromRGBA(0,0,0,255));
+	DrawRectangle(-PLAY_AREA_WIDTH/2, 0, PLAY_AREA_WIDTH, PLAY_AREA_HEIGHT, ColorFromRGBA(0,0,0,255));
 	
 	DrawPlayer(&world.player);
 
@@ -92,6 +210,16 @@ DrawPlayArea :: proc(world: *World)
 	for (*bullet in world.playerBullets)
 	{
 		DrawSpriteExt(.char_reimu_card, 0, bullet.pos, make_vec2(1,1), 90, make_vec4(1,1,1,0.5));
+	}
+	
+	for (*enemy in world.enemies)
+	{
+		DrawEnemy(enemy);
+	}
+	
+	for (*bullet in world.bullets)
+	{
+		DrawBullet(bullet);
 	}
 
 	EndScissorMode();
@@ -108,11 +236,10 @@ DrawGUI :: proc(world: *World)
 	
 	// draw game background
 	{
-		DrawRectangle(0, 0, GAME_WIDTH, PLAY_AREA_Y, ColorFromRGBA(40,40,40,255));
-		DrawRectangle(0, PLAY_AREA_Y+PLAY_AREA_HEIGHT, GAME_WIDTH, PLAY_AREA_Y, ColorFromRGBA(40,40,40,255));
-
-		DrawRectangle(0, 0, PLAY_AREA_X, GAME_HEIGHT, ColorFromRGBA(40,40,40,255));
-		DrawRectangle(PLAY_AREA_X+PLAY_AREA_WIDTH, 0, GAME_WIDTH-(PLAY_AREA_X+PLAY_AREA_WIDTH), GAME_HEIGHT, ColorFromRGBA(40,40,40,255));
+		DrawSprite(.background_top,    0, make_vec2( 32,   0));
+		DrawSprite(.background_bottom, 0, make_vec2( 32, 464));
+		DrawSprite(.background_left,   0, make_vec2(  0,   0));
+		DrawSprite(.background_right,  0, make_vec2(416,   0));
 	}
 
 	EndMode2D();

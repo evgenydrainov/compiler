@@ -1,7 +1,10 @@
 TextureIndex :: enum
 {
 	characters;
-	
+	enemies;
+	background;
+	projectiles;
+
 	COUNT;
 }
 
@@ -13,6 +16,29 @@ SpriteIndex :: enum
 	hitbox;
 	char_reimu_card;
 	char_reimu_card_afterimage;
+
+	enemy_fairy_blue_idle;
+	enemy_fairy_blue_right;
+	enemy_fairy_red_idle;
+	enemy_fairy_red_right;
+	enemy_fairy_green_idle;
+	enemy_fairy_green_right;
+	enemy_fairy_yellow_idle;
+	enemy_fairy_yellow_right;
+
+	background_top;
+	background_bottom;
+	background_left;
+	background_right;
+	
+	bullet_arrow;
+	bullet_outline;
+	bullet_filled;
+	bullet_rice;
+	bullet_kunai;
+	bullet_pellet;
+	bullet_card;
+	bullet_bullet;
 	
 	COUNT;
 }
@@ -34,117 +60,65 @@ SpriteInfo :: struct
 g_textures: [TextureIndex.COUNT]Texture;
 g_spriteInfo: [SpriteIndex.COUNT]SpriteInfo;
 
+SetSpriteInfo :: proc(sprite_index: SpriteIndex, texture_index: TextureIndex,
+					  u, v, width, height, xorigin, yorigin: int,
+					  frame_count, num_frames_in_row: int,
+					  anim_speed: f32, loop_frame: int)
+{
+	info := &g_spriteInfo[sprite_index];
+
+	info.texture_index = texture_index;
+	info.u = u;
+	info.v = v;
+	info.width = width;
+	info.height = height;
+	info.xorigin = xorigin;
+	info.yorigin = yorigin;
+	info.frame_count = frame_count;
+	info.loop_frame = loop_frame;
+	info.anim_speed = anim_speed;
+}
+
 LoadAssets :: proc()
 {
-	g_textures[TextureIndex.characters] = LoadTexture("assets/textures/characters.png");
+	g_textures[TextureIndex.characters]  = LoadTexture("assets/textures/characters.png");
+	g_textures[TextureIndex.enemies]     = LoadTexture("assets/textures/enemies.png");
+	g_textures[TextureIndex.background]  = LoadTexture("assets/textures/background.png");
+	g_textures[TextureIndex.projectiles] = LoadTexture("assets/textures/projectiles.png");
 	
-	{
-		char_reimu_idle := &g_spriteInfo[SpriteIndex.char_reimu_idle];
-
-		char_reimu_idle.texture_index = .characters;
-		char_reimu_idle.u = 0;
-		char_reimu_idle.v = 0;
-		char_reimu_idle.width = 32;
-		char_reimu_idle.height = 48;
-		char_reimu_idle.xorigin = 16;
-		char_reimu_idle.yorigin = 24;
-		char_reimu_idle.frame_count = 8;
-		char_reimu_idle.loop_frame = 0;
-		char_reimu_idle.anim_speed = 0.20;
-	}
+	SetSpriteInfo(.char_reimu_idle,            .characters,   0,   0, 32, 48, 16, 24, 8, 8, 0.20, 0);
+	SetSpriteInfo(.char_reimu_move_left,       .characters,   0,  48, 32, 48, 16, 24, 8, 8, 0.20, 4);
+	SetSpriteInfo(.char_reimu_move_right,      .characters,   0,  96, 32, 48, 16, 24, 8, 8, 0.20, 4);
+	SetSpriteInfo(.hitbox,                     .characters,   0, 144, 64, 64, 32, 32, 1, 1,    0, 0);
+	SetSpriteInfo(.char_reimu_card,            .characters,  64, 144, 64, 16, 56,  8, 1, 1,    0, 0);
+	SetSpriteInfo(.char_reimu_card_afterimage, .characters,  64, 160, 16, 16,  8,  8, 4, 4, 0.25, 0);
 	
-	{
-		char_reimu_move_left := &g_spriteInfo[SpriteIndex.char_reimu_move_left];
+	SetSpriteInfo(.enemy_fairy_blue_idle,    .enemies,   0,  0, 32, 32, 16, 16, 4, 4, 0.20, 0);
+	SetSpriteInfo(.enemy_fairy_blue_right,   .enemies, 128,  0, 32, 32, 16, 16, 8, 8, 0.20, 4);
+	SetSpriteInfo(.enemy_fairy_red_idle,     .enemies,   0, 32, 32, 32, 16, 16, 4, 4, 0.20, 0);
+	SetSpriteInfo(.enemy_fairy_red_right,    .enemies, 128, 32, 32, 32, 16, 16, 8, 8, 0.20, 4);
+	SetSpriteInfo(.enemy_fairy_green_idle,   .enemies,   0, 64, 32, 32, 16, 16, 4, 4, 0.20, 0);
+	SetSpriteInfo(.enemy_fairy_green_right,  .enemies, 128, 64, 32, 32, 16, 16, 8, 8, 0.20, 4);
+	SetSpriteInfo(.enemy_fairy_yellow_idle,  .enemies,   0, 96, 32, 32, 16, 16, 4, 4, 0.20, 0);
+	SetSpriteInfo(.enemy_fairy_yellow_right, .enemies, 128, 96, 32, 32, 16, 16, 8, 8, 0.20, 4);
 
-		char_reimu_move_left.texture_index = .characters;
-		char_reimu_move_left.u = 0;
-		char_reimu_move_left.v = 48;
-		char_reimu_move_left.width = 32;
-		char_reimu_move_left.height = 48;
-		char_reimu_move_left.xorigin = 16;
-		char_reimu_move_left.yorigin = 24;
-		char_reimu_move_left.frame_count = 8;
-		char_reimu_move_left.loop_frame = 4;
-		char_reimu_move_left.anim_speed = 0.20;
-	}
-
-	{
-		char_reimu_move_right := &g_spriteInfo[SpriteIndex.char_reimu_move_right];
-
-		char_reimu_move_right.texture_index = .characters;
-		char_reimu_move_right.u = 0;
-		char_reimu_move_right.v = 96;
-		char_reimu_move_right.width = 32;
-		char_reimu_move_right.height = 48;
-		char_reimu_move_right.xorigin = 16;
-		char_reimu_move_right.yorigin = 24;
-		char_reimu_move_right.frame_count = 8;
-		char_reimu_move_right.loop_frame = 4;
-		char_reimu_move_right.anim_speed = 0.20;
-	}
+	SetSpriteInfo(.background_top,    .background,  32,   0, 384,  16, 0, 0, 1, 1, 0, 0);
+	SetSpriteInfo(.background_bottom, .background,  32, 464, 384,  16, 0, 0, 1, 1, 0, 0);
+	SetSpriteInfo(.background_left,   .background,   0,   0,  32, 480, 0, 0, 1, 1, 0, 0);
+	SetSpriteInfo(.background_right,  .background, 416,   0, 224, 480, 0, 0, 1, 1, 0, 0);
 	
-	{
-		hitbox := &g_spriteInfo[SpriteIndex.hitbox];
-
-		hitbox.texture_index = .characters;
-		hitbox.u = 0;
-		hitbox.v = 144;
-		hitbox.width = 64;
-		hitbox.height = 64;
-		hitbox.xorigin = 32;
-		hitbox.yorigin = 32;
-		hitbox.frame_count = 1;
-		hitbox.loop_frame = 0;
-		hitbox.anim_speed = 0;
-	}
-	
-	{
-		char_reimu_card := &g_spriteInfo[SpriteIndex.char_reimu_card];
-
-		char_reimu_card.texture_index = .characters;
-		char_reimu_card.u = 64;
-		char_reimu_card.v = 144;
-		char_reimu_card.width = 64;
-		char_reimu_card.height = 16;
-		char_reimu_card.xorigin = 56;
-		char_reimu_card.yorigin = 8;
-		char_reimu_card.frame_count = 1;
-		char_reimu_card.loop_frame = 0;
-		char_reimu_card.anim_speed = 0;
-	}
-	
-	{
-		char_reimu_card_afterimage := &g_spriteInfo[SpriteIndex.char_reimu_card_afterimage];
-
-		char_reimu_card_afterimage.texture_index = .characters;
-		char_reimu_card_afterimage.u = 64;
-		char_reimu_card_afterimage.v = 144;
-		char_reimu_card_afterimage.width = 64;
-		char_reimu_card_afterimage.height = 16;
-		char_reimu_card_afterimage.xorigin = 56;
-		char_reimu_card_afterimage.yorigin = 8;
-		char_reimu_card_afterimage.frame_count = 1;
-		char_reimu_card_afterimage.loop_frame = 0;
-		char_reimu_card_afterimage.anim_speed = 0;
-	}
+	SetSpriteInfo(.bullet_arrow,   .projectiles, 0, 1*16, 16, 16, 8, 8, 16, 16, 0, 0);
+	SetSpriteInfo(.bullet_outline, .projectiles, 0, 2*16, 16, 16, 8, 8, 16, 16, 0, 0);
+	SetSpriteInfo(.bullet_filled,  .projectiles, 0, 3*16, 16, 16, 8, 8, 16, 16, 0, 0);
+	SetSpriteInfo(.bullet_rice,    .projectiles, 0, 4*16, 16, 16, 8, 8, 16, 16, 0, 0);
+	SetSpriteInfo(.bullet_kunai,   .projectiles, 0, 5*16, 16, 16, 8, 8, 16, 16, 0, 0);
+	SetSpriteInfo(.bullet_pellet,  .projectiles, 0, 6*16, 16, 16, 8, 8, 16, 16, 0, 0);
+	SetSpriteInfo(.bullet_card,    .projectiles, 0, 7*16, 16, 16, 8, 8, 16, 16, 0, 0);
+	SetSpriteInfo(.bullet_bullet,  .projectiles, 0, 8*16, 16, 16, 8, 8, 16, 16, 0, 0);
 }
 
 DrawSprite :: proc(sprite_index: SpriteIndex, frame_index: int, pos: vec2)
 {
-	// sprite := GetSpriteInfo(sprite_index);
-	
-	// texture := g_textures[sprite.texture_index];
-	
-	// source: Rectangle;
-	// source.x = cast(f32)(sprite.u + (frame_index%sprite.frame_count)*sprite.width);
-	// source.y = cast(f32)(sprite.v + (frame_index/sprite.frame_count)*sprite.height);
-	// source.width = cast(f32)sprite.width;
-	// source.height = cast(f32)sprite.height;
-	
-	// pos.x -= cast(f32)sprite.xorigin;
-	// pos.y -= cast(f32)sprite.yorigin;
-
-	// DrawTextureRec(texture, source, pos, ColorFromRGBA(255,255,255,255));
 	DrawSpriteExt(sprite_index, frame_index, pos, make_vec2(1,1), 0, make_vec4(1,1,1,1));
 }
 

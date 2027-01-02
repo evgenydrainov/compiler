@@ -1,0 +1,62 @@
+Wait :: macro(time)
+{
+	while (time > 0)
+	{
+		yield;
+		time -= 1;
+	}
+}
+
+Stage1_Enemy :: proc(coroutine: *Coroutine) #coroutine
+{
+	self :: macro cast(*Enemy)coroutine.userdata;
+
+	for (i in 0..4)
+	{
+		ShootA(g_world, self, 2.0, GetTargetDirection(g_world, self), .bullet_bullet, 8);
+
+		Wait(20);
+	}
+}
+
+Stage1_Enemy2 :: proc(coroutine: *Coroutine) #coroutine
+{
+	self :: macro cast(*Enemy)coroutine.userdata;
+
+	for (;;)
+	{
+		for (i in 0..1)
+		{
+			speed := random_range_f32(3.0, 4.0);
+			direction := random_range_f32(0.0, 360.0) + 180.0*cast(f32)i;
+			sprite := cast(SpriteIndex)(cast(int)SpriteIndex.bullet_arrow + rand()%8);
+			frame := rand()%16;
+			ShootA(g_world, self, speed, direction, sprite, frame);
+		}
+
+		Wait(1);
+	}
+}
+
+Stage1_Script :: proc(coroutine: *Coroutine) #coroutine
+{
+	world :: macro cast(*World)coroutine.userdata;
+
+	// for (i in 0..2)
+	// {
+	// 	CreateEnemyA(world, .fairy_blue, make_vec2(cast(f32)(i*20),0), make_vec2(0,1), Stage1_Enemy);
+
+	// 	Wait(60);
+	// }
+	
+	Wait(60);
+	
+	CreateEnemyA(world, .fairy_blue, make_vec2(0,100), make_vec2(0,0), Stage1_Enemy2);
+}
+
+random_range_f32 :: proc(a: f32, b: f32) -> f32
+{
+	i := rand()%1000;
+	t := cast(f32)i/1000.0;
+	return lerp_f32(a, b, t);
+}
